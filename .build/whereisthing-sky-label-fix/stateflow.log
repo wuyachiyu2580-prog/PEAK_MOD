@@ -1,0 +1,272 @@
+PASS: condor observation bootstraps existing active and inactive birds once
+PASS: unselected condors cause no further queries or labels
+PASS: nine selected condor passes need no query after startup
+PASS: condor label follows the flying body
+PASS: condor scan coverage records no post-startup query and stable reuse
+PASS: 1024 stable condor passes allocate no managed bytes in test doubles
+PASS: disabled condor invalidates its existing label
+PASS: late and re-enabled condors each label once without another query
+PASS: deselection invalidates all condor labels
+PASS: scene change preserves a surviving bird and a bird started before selection
+PASS: repeated empty scene changes remove old birds without rescanning
+PASS: condor fallback is explicit and discovers new birds
+PASS: unselected spikes skip native lookup
+PASS: initial spike query defers label work
+PASS: 234 spike labels span multiple batches and are all reused
+PASS: warm spike label reuse allocates no managed bytes in fixture
+PASS: deactivation invalidates the spike label
+PASS: inactive spike is skipped
+PASS: late and reactivated spikes appear without another snapshot
+PASS: deselection cancels an open spike pass and invalidates labels
+PASS: new scene discards stale spikes and reseeds only on selection
+PASS: missing spike hook rescans each pass and reports fallback
+PASS: projection peak reports frame, labels and subdivisions
+PASS: new window clears the projection peak
+PASS: two-second scan completes the first scene pass
+PASS: timed scan clears labels before the normal validation deadline
+PASS: a new timed scan starts discovery immediately and schedules its next validation
+PASS: pressing C mid-batch preserves the cursor and moves on to new spikes
+PASS: reactivation restores every spike before expiry without another native lookup
+PASS: saving only a preset name preserves the finished pass
+PASS: enabling a preset with identical targets preserves the validation deadline
+PASS: changing effective scene targets starts a fresh pass
+PASS: TFA galaxy night direction uses its current render rotation
+PASS: TFA compatibility ignores an unarmed render rotation
+PASS: TFA compatibility avoids applying an already-swapped rotation twice
+PASS: TFA rotation is not applied to a celestial light outside its earth hierarchy
+PASS: celestial projection uses angular direction without world height
+PASS: unselected sky is empty
+PASS: day shows sun only
+PASS: night removes sun and shows moon
+PASS: replacement moon binds new transform
+PASS: lost camera clears celestial tags
+PASS: new camera recovers the active moon
+PASS: disabled lights clear sky
+PASS: special-day blend retains selected sun and moon directions
+PASS: late update reprojects both selected sky tags after game day-night updates
+PASS: coincident sun and moon tags separate vertically
+PASS: sun and moon tags outside the collision radius retain their positions
+PASS: leaving special blend clears disabled celestial labels
+PASS: unloaded manager is tolerated
+PASS: plant and picked Napberry share one stable Food color key
+PASS: ordinary luggage is represented by one color identity
+PASS: host palette changes preserve published payload and scan deadlines
+PASS: restricted client persists its colors locally while accepting host selection
+PASS: room reentry restores shared targets and preserves this client's local colors
+PASS: large recolor changes at most 32 per frame
+PASS: slot rebind while recoloring detaches old cursor node
+PASS: latest scheme wins across removal and insertion
+PASS: timing report records frames to complete the latest palette
+PASS: idle palette and sky updates allocate zero managed bytes in fixture
+Fixture recolored 234 tags in 8 frames
+PASS: unselected spores do not start a scene query
+PASS: nine spore passes share a single scene seed
+PASS: nested spore gates report each eligible emitter once per pass
+PASS: spore label follows the live emitter as it moves
+PASS: wind-suppressed and disabled components on active objects retain their labels
+PASS: moving under a different hazard invalidates a spore label
+PASS: new groups, new children and reactivated clouds appear without reseeding
+PASS: inactive spore targets stop drawing
+PASS: 1024 warm spore passes allocate no managed bytes in game doubles
+PASS: a large spore group yields within the pass
+PASS: deselecting mid-batch drops pending roots and children
+PASS: empty replacement scene completes without scanning any emitter subtrees
+PASS: observer fallback still finds new spore groups
+PASS: default-off skips proximity, HUD and audio
+PASS: spider-only selections retain map tags without proximity or sound
+PASS: outside thirty metres stays quiet
+PASS: an existing NPC at thirty metres warns without C, using its live body
+PASS: the local source plays the original lava clip with its mixer and settings
+PASS: detached game sound and original HUD remain untouched
+PASS: at the exit boundary the persistent warning does not redraw or replay
+PASS: proximity check is throttled
+PASS: leaving thirty-five metres re-arms only inside thirty metres
+PASS: walking up to an existing zombie alerts again
+PASS: dead, player-derived and inactive zombies are excluded
+PASS: condor teammate dives and carry events stay quiet
+PASS: simultaneous alerts from active presets share one sound
+PASS: repeated dive updates do not restart audio
+PASS: only the dive text expires after two seconds
+PASS: a new targeted dive sounds even with the zombie alert already visible
+PASS: deselecting zombies preserves the current dive
+PASS: switching off immediately clears HUD and stops only the warning source
+PASS: no warnings for a dead local player
+PASS: client warns for already synchronized nearby NPCs
+PASS: changing characters clears the previous proximity and sound
+PASS: missing scene audio does not hide a warning or reuse obsolete audio
+PASS: unavailable sound lookup is throttled
+PASS: late scene audio plays once when available
+PASS: reducing the live config clears a zombie outside the new range
+PASS: increasing the config triggers at the new fifty metre boundary
+PASS: the configured radius keeps its five metre release margin
+PASS: moving beyond the configured release boundary clears the alert
+PASS: two local dive sounds are recorded including a shared warning
+PASS: audio timing counts only actual playback and separates preparation retries
+PASS: zombie map scan and proximity check leave a missing manager absent
+PASS: map and proximity both pick up a manager created later by the game
+PASS: replacing GameUtils drops the former manager without creating another
+PASS: proximity tolerates an absent GameUtils
+PASS: dive received before Update records frame 101 in the exported event
+PASS: waiting for a scan does not consume the timing window
+PASS: pending timing can be cancelled before scanning
+PASS: started scan window keeps its deadline
+PASS: scan window saves after 45 seconds from its actual start
+PASS: phase timer defaults off
+PASS: phase percentile upper bound covers P95
+PASS: phase timer expires at configured deadline
+PASS: phase report retains nested context
+PASS: phase report persists full text and peak frame
+PASS: successive phase reports have independent files
+PASS: phase timer does not restart itself
+PASS: explicit rearm starts a new window
+PASS: old phase scopes cannot pollute a new window
+PASS: slow view substeps survive a following shorter view without changing parent totals
+PASS: batch preserves the slowest view and its longest substage
+PASS: batch stages partition the time across both views
+PASS: bounded batches retain late worst frame and count displaced records
+PASS: ordinary batches stay out of the report
+PASS: starting a new window clears Photon records and losses
+PASS: same frame includes independent discovery and projection costs
+PASS: cleanup-only frame does not inherit previous costs
+PASS: bounded detail reports omitted discovery frames
+PASS: initial submission
+PASS: unchanged same-session data is suppressed
+PASS: identical data is submitted to another room
+PASS: same-name new room object is a new session
+PASS: leave invalidates submitted cache
+PASS: rejoin submits again
+PASS: BuiltInOnly to Off changes room mode
+PASS: Off to BuiltInOnly changes room mode
+PASS: new publisher actor is submitted
+PASS: becoming host forces publication even with identical data
+PASS: failed submission retains dirty and does not cache success
+PASS: failed submission is throttled
+PASS: failed submission can recover
+PASS: send acceptance is distinct from server echo
+PASS: pending echo does not cause same-content retransmission
+PASS: deferred echo contains expected actor
+PASS: catalog resolution republishes resolved item IDs
+PASS: catalog cache does not repeatedly publish
+PASS: unready catalog schedules a bounded retry
+PASS: scene-only entries cannot finalize an empty item database
+PASS: catalog retry is not attempted each frame
+PASS: host publishes ready catalog without opening UI or scanning
+PASS: ready catalog stops readiness retries
+PASS: unrelated properties do not extend timer
+PASS: unrelated properties do not parse or rebuild picker
+PASS: real shared change refreshes content without extending timer
+PASS: real shared change updates restricted picker
+PASS: same relevant values do not reparse or rebuild
+PASS: unused hash-only update does not reparse
+PASS: unrestricted client retains local UI and timer
+PASS: unrestricted client keeps incoming cache ready
+PASS: reenabling restriction uses the cached shared target
+PASS: host transition preserves existing three-second grace
+PASS: new host data replaces stale session
+PASS: invalid protocol falls back without restarting timer
+PASS: grace retains old preset until deadline
+PASS: grace expires even without another property callback
+PASS: late new host data recovers after grace expiry
+PASS: same-name new room cannot retain previous shared overlay
+PASS: persistent mode has infinite deadline
+PASS: external persistent to timed starts a finite duration
+PASS: unchanged configuration never restarts timer
+PASS: content-only refresh preserves deadline
+PASS: explicit duration change restarts current timed scan
+PASS: timed to persistent clears finite expiry
+PASS: configuration change does not start an inactive scan
+PASS: explicit user restart retains existing refresh behavior
+PASS: urgent edit cannot bypass failed-send throttle
+PASS: urgent edit recovers after throttle
+PASS: missing local actor does not publish invalid actor
+PASS: local actor readiness permits submission
+PASS: saved preset content invalidates effective selection
+PASS: active preset toggle recomputes union
+PASS: deselected preset disappears from cached union
+PASS: editing active preset updates cached targets
+PASS: restriction switches cached source to shared preset
+PASS: unrestrict restores unchanged local union
+PASS: discovery waits for label font after scene change
+PASS: discovery waits while canvas is unavailable
+PASS: both discovery paths resume when label resources are ready
+PASS: scan key refreshes once on the activation frame
+PASS: scan key timing is opt-in
+PASS: next frame before the discovery deadline skips refresh
+PASS: another scan key immediately refreshes once and restarts timed display
+PASS: automatic refresh resumes at its normal deadline
+PASS: enabling the option waits for the next key press
+PASS: scan key starts a local window
+PASS: pressing again saves the first window including the scan frame
+PASS: second window has its own deadline
+PASS: timeout saves once and keeps the scan key option enabled
+PASS: scan after timeout starts another window
+PASS: disabling the trigger saves an active key window
+PASS: scan waits for a usable catalog
+PASS: empty selection keeps scan inactive
+PASS: Alt+C opens the picker without starting a scan
+PASS: open picker continues updating label projection
+PASS: open picker removes invalid picked target
+PASS: timed scan expires while picker is open
+PASS: disable takes effect while picker is open
+PASS: configuration mode change works while picker is open
+PASS: switch to persistent applies before expiry check
+PASS: first Escape closes rename only
+PASS: second Escape closes picker
+PASS: scan hotkey is suppressed while menu is open
+PASS: timed expiry also runs in selection editor
+PASS: distance change updates text without relayout
+PASS: changed title still relayouts
+PASS: screen boundary changes layout
+PASS: style invalidation still relayouts
+PASS: celestial title layout doubles the previous 1.5x font size
+PASS: unchanged ordinary item classification can retain labels
+PASS: replacement item is not reused
+PASS: unchanged placed classification can retain callbacks
+PASS: new owner requires binding refresh
+PASS: new rope anchor requires binding refresh
+PASS: first binding requests label creation
+PASS: identical binding avoids rebuilding delegates
+PASS: reused label remains in desired set
+PASS: same slot new item removes old binding
+PASS: replaced slot object refreshes callbacks
+PASS: new target transform refreshes binding
+PASS: removed target releases cached binding
+PASS: unchanged retry preserves existing record and label
+PASS: unchanged retry advances its original retry cursor
+PASS: changed retry removes stale label and replaces record
+PASS: changed retry retains timing generation and finishes
+PASS: distance changes retain picker rename and deadline
+PASS: unchanged distance does not refresh settings
+PASS: scope settings update without rebuilding preset rows
+PASS: owner setting preserves local editor
+PASS: own UI mode change uses shared observer
+PASS: own UI duration uses shared observer
+PASS: next frame does not restart own UI change again
+PASS: hidden labels allow both settings to save without a scan
+PASS: disabled plugin saves both settings even before the next Update clears display
+PASS: both settings immediately refresh an enabled active display
+PASS: unselected hazards skip the native query
+PASS: native seed yields before inspecting targets
+PASS: large seed spans multiple bounded batches
+PASS: all active hosts including disabled components stay discoverable
+PASS: nine stable validations have no repeat query, late and re-enabled hazards appear
+PASS: coverage reports new, reused and first query separately
+PASS: deselection cancels outstanding hazard discovery
+PASS: new scene resets candidates and records an actual zero-hit pass
+PASS: missing observation hook re-queries and discloses each fallback
+PASS: four selected hazard types preserve their original targets
+PASS: registry and hazard scans reuse the same chest label
+PASS: cross-generation partial passes cannot become a complete zero hit
+PASS: scene predicate starts valid
+PASS: existing scene label rechecks additional predicate
+PASS: known ordinary selection skips statue pass
+PASS: unknown custom selection keeps statue pass
+PASS: selected amulet enables statue pass
+PASS: statue fallback resolves selected catalog amulet
+PASS: picked fragment invalidates statue label
+PASS: picked statue skips label construction
+PASS: denied statue pickup restores label
+PASS: replacing child invalidates old statue label
+PASS: replacement fragment uses its real item without a statue index
+PASS: same-scene camera replacement is observed
+All 270 production state-flow checks passed. Game/API doubles; native rendering and networking still require in-game validation.

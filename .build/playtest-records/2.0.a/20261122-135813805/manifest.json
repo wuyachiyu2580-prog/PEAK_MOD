@@ -1,0 +1,92 @@
+{
+  "profile": "2.0.a",
+  "sessionId": "2c8f883d94314f43868fe6eb48cc06fe",
+  "firstEventLocal": "2026-11-22 13:53:31.253000",
+  "lastEventLocal": "2026-11-22 13:57:39.170000",
+  "files": [
+    {
+      "file": "whysolaggy_events.jsonl",
+      "bytes": 9402352,
+      "sha256": "437af694bcbfd09a7be0c606c3a43b433f3cc26dbe7c403226f243ab0a062475",
+      "source": "initial snapshot"
+    },
+    {
+      "file": "whysolaggy_events_size_20261122_135437_410.jsonl",
+      "bytes": 10475421,
+      "sha256": "8755e63e705f27df13ef3d36181adf3e7e538d8e671fac1edcd307236406146a",
+      "source": "source read"
+    },
+    {
+      "file": "whysolaggy_events_size_20261122_135606_144.jsonl",
+      "bytes": 10414987,
+      "sha256": "631ebfa0fc25f5ecc69459c5128dd3a8cc8d015a976f28aaa42adfb78f7ee217",
+      "source": "source read"
+    },
+    {
+      "file": "whysolaggy_events_size_20261122_135829_649.jsonl",
+      "bytes": 10456196,
+      "sha256": "faac53e3212d8bef0f90d2e948881f701dfab62f64867c340386b6dd5fd2cac1",
+      "source": "source read"
+    },
+    {
+      "file": "LogOutput.log",
+      "bytes": 56950,
+      "sha256": "fae5279a5911878beb9e02dede01c5a4738154a087fb3184a50933953e71d15b",
+      "source": "initial snapshot"
+    },
+    {
+      "file": "WhereIsThing/diagnostics/phase-20261122-055635-405-126a0172f9264ec5adce4f19aca8479f.txt",
+      "bytes": 8969,
+      "sha256": "64ee2de26a1cc61b08fd08b99c2a6c72fb10474f1f2c4f28fa6e4da66d4c2bab",
+      "source": "source read"
+    },
+    {
+      "file": "WhereIsThing/diagnostics/phase-20261122-055711-535-851df24834924beca43bc816a004beae.txt",
+      "bytes": 16825,
+      "sha256": "8984ebc5399178890eb3dcef4564b5285b828186ecf410a86cbfe9436326abc6",
+      "source": "source read"
+    },
+    {
+      "file": "WhereIsThing/diagnostics/phase-20261122-055740-293-0c04e78e60ef41b69a16c8ba996f1985.txt",
+      "bytes": 23795,
+      "sha256": "a9ce11c15cf983f81efb4e1eca82b7e66ca95b1c996869d776d315753ce53777",
+      "source": "source read"
+    },
+    {
+      "file": "WhySoLaggy/diagnostics/wsl-20261122-055438-7309e302-anonymous.zip",
+      "bytes": 461879,
+      "sha256": "e049542e61415f6e12da63abf6475ecdb32696765bc1d9fab886fb899e89859b",
+      "source": "source read"
+    },
+    {
+      "file": "WhySoLaggy/diagnostics/wsl-20261122-055716-33a832c4-anonymous.zip",
+      "bytes": 643662,
+      "sha256": "8ae313e6c6bd884c073dff91f3e9d90a188471db563c55ba5b83a3219b6d3e49",
+      "source": "source read"
+    },
+    {
+      "file": "WhySoLaggy_Abuse.log",
+      "bytes": 336472,
+      "sha256": "3805a65f3739d253ec2e4e858b819329b65781f9ff7f46ee7d4f3f713584be4a",
+      "source": "source read"
+    },
+    {
+      "file": "whysolaggy_data.csv",
+      "bytes": 3571750,
+      "sha256": "d0078c96aba1df3a709c37c39bcec0091c3e2f0ba85b26c7879aec4cb708aa35",
+      "source": "source read"
+    },
+    {
+      "file": "config/com.wuyachiyu.WhereIsThing.cfg",
+      "bytes": 15133,
+      "sha256": "03967fab8e02a39167fc7bfb74d604723611884a6818142e6dce598ec313fa3d",
+      "source": "source read"
+    },
+    {
+      "file": "config/com.wuyachiyu.WhySoLaggy.cfg",
+      "bytes": 10232,
+      "sha256": "ee30b5af7fe22bd43d4e297a7b558f8ba6fdad44e439f2e37bac0da2730a1637",
+      "source": "source read"
+    }
+  ]
+}

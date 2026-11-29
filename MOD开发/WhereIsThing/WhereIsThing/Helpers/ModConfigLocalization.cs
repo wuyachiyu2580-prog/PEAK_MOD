@@ -59,10 +59,10 @@ namespace WhereIsThing
             switch (section)
             {
                 case "Diagnostics":
-                    return key == "PhaseTiming" || key == "PhaseTimingSeconds";
+                    return key == "PhaseTiming" || key == "PhaseTimingSeconds" || key == "PhaseTimingOnScan";
                 case "General":
                     return key == "Enabled" || key == "ScanKey" || key == "WindowKey" ||
-                        key == "ScanMode" || key == "DisplayDurationSeconds";
+                        key == "ScanMode" || key == "DisplayDurationSeconds" || key == "ZombieWarningDistance";
                 case "Display":
                     return key == "NameLanguage" || key == "MaxDistance" || key == "MapScope" || key == "FontSize" ||
                         key == "LabelFont" || key == "ShowOffscreenDirection" || key == "ShowOwnerNames";
@@ -89,8 +89,10 @@ namespace WhereIsThing
             {
                 case "物品在哪": return "WhereIsThing";
                 case "常规": return "General";
+                case "蘑菇僵尸预警距离": return "ZombieWarningDistance";
                 case "诊断": return "Diagnostics";
                 case "限时阶段计时": return "PhaseTiming";
+                case "按扫描键开始计时": return "PhaseTimingOnScan";
                 case "阶段计时秒数": return "PhaseTimingSeconds";
                 case "显示": return "Display";
                 case "选择": return "Selection";
@@ -148,8 +150,10 @@ namespace WhereIsThing
             {
                 case "WhereIsThing": return chinese ? "物品在哪" : "WhereIsThing";
                 case "General": return chinese ? "常规" : "General";
+                case "ZombieWarningDistance": return chinese ? "蘑菇僵尸预警距离" : "Zombie Warning Distance";
                 case "Diagnostics": return chinese ? "诊断" : "Diagnostics";
                 case "PhaseTiming": return chinese ? "限时阶段计时" : "Phase Timing";
+                case "PhaseTimingOnScan": return chinese ? "按扫描键开始计时" : "Time Each Scan";
                 case "PhaseTimingSeconds": return chinese ? "阶段计时秒数" : "Phase Timing Seconds";
                 case "Display": return chinese ? "显示" : "Display";
                 case "Selection": return chinese ? "选择" : "Selection";
@@ -227,7 +231,8 @@ namespace WhereIsThing
             bool chinese = IsChinese;
             switch (key)
             {
-                case "PhaseTiming": return chinese ? "采集一次限时阶段耗时，结束后自动关闭。嵌套阶段不可重复相加。" : "Run one bounded diagnostic window, then automatically switch off. Nested phases must not be summed.";
+                case "PhaseTiming": return chinese ? "开启后等待扫描启动，计时一轮后自动关闭。使用扫描键开始扫描。" : "When scanning is active, record one timing window and then switch off. Start a scan with the scan key.";
+                case "PhaseTimingOnScan": return chinese ? "每次按扫描键成功扫描时开始计时。提前再按会保存已有记录并重新计时。" : "Each successful scan key press starts timing. Scanning again saves the current report and starts a new window.";
                 case "PhaseTimingSeconds": return chinese ? "诊断窗口持续 30 至 60 秒。P95 为直方图上界；GC 增量是次数，不是暂停耗时。" : "Diagnostic window duration, 30 to 60 seconds. P95 is a histogram upper bound; GC deltas are counts, not pause durations.";
                 case "Enabled": return chinese ? "启用或关闭 WhereIsThing。" : "Enable or disable WhereIsThing.";
                 case "ScanKey": return chinese ? "显示当前已选目标位置的快捷键。" : "Key used to show the locations of selected targets.";
@@ -236,6 +241,7 @@ namespace WhereIsThing
                 case "DisplayDurationSeconds": return chinese ? "定时模式下标签持续显示的秒数。" : "Number of seconds labels remain visible in Timed mode.";
                 case "NameLanguage": return chinese ? "物品名称跟随游戏语言，或强制使用英文/简体中文。" : "Follow the game language for item names, or force English/Simplified Chinese.";
                 case "MaxDistance": return chinese ? "所选地图范围内的最大距离，单位米。0 表示不限距离，仍遵守地图范围。" : "Maximum distance within the selected map scope. 0 is unlimited distance, not unlimited map scope.";
+                case "ZombieWarningDistance": return chinese ? "蘑菇僵尸进入此距离时预警，单位为米。所有僵尸离开设定距离 5 米以外后解除。" : "Warn when a mushroom zombie comes within this distance in metres. The alert clears when all zombies are more than 5 metres beyond this distance.";
                 case "MapScope": return chinese ? "默认只显示当前关卡及入口营地，可切换到整张地图。自定义地图缺少有效关卡边界时，按场景归属和附近 40 米回退。" : "Show the current segment and its entry camp, or the whole map. Maps without valid boundaries use scene hierarchy and a nearby 40m fallback.";
                 case "PickupIdentityVersion": return chinese ? "内部拾取类型迁移版本，请勿手动编辑。" : "Internal pickup selection migration version. Do not edit manually.";
                 case "FontSize": return chinese ? "位置与距离标签的字号。" : "Font size used by location and distance labels.";

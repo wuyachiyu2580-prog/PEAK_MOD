@@ -1,0 +1,338 @@
+[Error  :   BepInEx] Unable to start Unity log writer
+[Message:   BepInEx] BepInEx 5.4.23.3 - PEAK (2026/9/3 20:34:04)
+[Info   :   BepInEx] Running under Unity v6000.3.15.12692100
+[Info   :   BepInEx] CLR runtime version: 4.0.30319.42000
+[Info   :   BepInEx] Supports SRE: True
+[Info   :   BepInEx] System platform: Bits64, Windows
+[Message:   BepInEx] Preloader started
+[Info   :   BepInEx] Loaded 1 patcher method from [BepInEx.Preloader 5.4.23.3]
+[Info   :   BepInEx] Loaded 1 patcher method from [0.com.github.MonoDetour.BepInEx.5 0.7.18.0]
+[Info   :   BepInEx] 2 patcher plugins loaded
+[Info   :   BepInEx] Patching [UnityEngine.CoreModule] with [BepInEx.Chainloader]
+[Message:   BepInEx] Preloader finished
+[Message:   BepInEx] Chainloader ready
+[Message:   BepInEx] Chainloader started
+[Info   :   BepInEx] 25 plugins to load
+[Warning:   BepInEx] Skipping [WhySoLaggy 1.0.5] because a newer version exists (WhySoLaggy 1.0.5)
+[Info   :   BepInEx] Loading [Bing Bong AI 0.9.1]
+[Info   :Bing Bong AI] Game hooks: 14 of 14 in place.
+[Info   :Bing Bong AI] Plugin Bing Bong AI 0.9.1 is loaded! AI: configured.
+[Info   :   BepInEx] Loading [BetterPeakVoiceFix 1.1.10]
+[Info   :BetterPeakVoiceFix] [诊断] Photon AppId 快照: realtime 2be03cc8-3633-4033-a22e-7ef1c243b1fd / voice ba60e90a-af6f-4965-80cf-ff783c91c992
+[Info   :BetterPeakVoiceFix] Better Voice Fix (v1.1.10) 已加载。
+[Info   :   BepInEx] Loading [Better Player Distance 1.1.5]
+[Info   :   BepInEx] Loading [An0n Fair Storms 1.0.6]
+[Info   :   BepInEx] Loading [BetterItemInfoDisplay 0.1.5]
+[Info   :BetterItemInfoDisplay] Plugin configuration loaded.
+[Info   :BetterItemInfoDisplay] Plugin BetterItemInfoDisplay is loaded.
+[Info   :   BepInEx] Loading [BetterRoomShare 0.1.4]
+[Info   :BetterRoomShare] Plugin BetterRoomShare is loaded!
+[Info   :BetterRoomShare] Plugin Config Loaded.
+[Info   :   BepInEx] Loading [ClimbInfoTracker 0.5.1]
+[Info   :ClimbInfoTracker] Plugin ClimbInfoTracker is loaded!
+[Info   :ClimbInfoTracker] Plugin Config Loaded.
+[Info   :   BepInEx] Loading [ItemSpawnerEnhanced 1.3.0]
+[Info   :ItemSpawnerEnhanced] ItemSpawnerEnhanced 1.3.0 loaded for PEAK 2.1.a baseline.
+[Info   :   BepInEx] Loading [ItemSpawnerEnhanced Chinese Search 1.3.0]
+[Info   :ItemSpawnerEnhanced Chinese Search] ItemSpawnerEnhanced Chinese Search 1.3.0 loaded.
+[Info   :   BepInEx] Loading [RemoteAliveHelper 1.0.11]
+[Info   :RemoteAliveHelper] Plugin RemoteAliveHelper is loaded!
+[Info   :RemoteAliveHelper] Plugin Config Loaded.
+[Info   :   BepInEx] Loading [PEAKLib.Core 1.7.2]
+[Info   :PEAKLib.Core] Loading all bundles with extension .autoload.peakbundle from root C:\Users\Administrator\AppData\Roaming\r2modmanPlus-local\PEAK\profiles\2.0.a\BepInEx\plugins
+[Info   :PEAKLib.Core] Loading all bundles with extension .autoload_peakbundle from root C:\Users\Administrator\AppData\Roaming\r2modmanPlus-local\PEAK\profiles\2.0.a\BepInEx\plugins
+[Info   :PEAKLib.Core] Plugin PEAKLib.Core is loaded!
+[Info   :   BepInEx] Loading [PEAKLib.Items 1.6.2]
+[Info   :PEAKLib.Items] Plugin PEAKLib.Items is loaded!
+[Info   :   BepInEx] Loading [PEAKLib.UI 1.7.2]
+[Info   :PEAKLib.UI] Plugin PEAKLib.UI is loaded!
+[Info   :   BepInEx] Loading [PEAKLib.ModConfig 1.8.2]
+[Info   :PEAKLib.ModConfig] Plugin PEAKLib.ModConfig is loaded!
+[Info   :   BepInEx] Loading [SoftDependencyFix 1.0.0]
+[Info   :SoftDependencyFix] Plugin SoftDependencyFix is loaded!
+[Info   :   BepInEx] Loading [PeakAMap 1.3.1]
+[Info   :   BepInEx] Loading [StateKeeper 0.1.0]
+[Info   :StateKeeper] Loaded. Data path: C:/Users/Administrator/AppData/LocalLow/LandCrab/PEAK\StateKeeper
+[Info   :   BepInEx] Loading [Compass 1.0.0]
+[Info   :   BepInEx] Loading [PlayersInfo 0.2.5]
+[Info   :PlayersInfo] [PlayersInfo] PlayersInfo v0.2.5 loaded. Lang=en
+[Info   :   BepInEx] Loading [WhereIsThing 0.1.3]
+[Info   :WhereIsThing] Condor startup snapshot: candidates=0 elapsedMs=0.300
+[Info   :WhereIsThing] WhereIsThing v0.1.3 loaded. Hold Alt and press C to manage presets; press C to scan.
+[Info   :   BepInEx] Loading [WhySoLaggy 1.0.5]
+[Info   :WhySoLaggy] [WHY_LAG] WhySoLaggy Awake
+[Info   :WhySoLaggy] [WHY_LAG] Config bound, loggers initialized
+[Info   :   BepInEx] Loading [Fly Mod 1.0.7]
+[Info   :   Fly Mod] [FlyMod] Patch Harmony applied.
+[Info   :   BepInEx] Loading [Piggyback 1.4.4]
+[Info   : Piggyback] Custom drop key binding set to: <Gamepad>/leftShoulder + <Gamepad>/rightShoulder
+[Info   : Piggyback] Plugin Piggyback loaded
+[Info   :   BepInEx] Loading [EasyBackpack 1.1.9]
+[Info   :EasyBackpack] Patched BackpackWheel.Update
+[Info   :EasyBackpack] Patched GUIManager.CloseBackpackWheel
+[Info   :EasyBackpack] Patched CharacterBackpackHandler.AddFuelToJetpack
+[Info   :EasyBackpack] Patched Player.SyncInventoryRPC
+[Message:   BepInEx] Chainloader startup complete
+[Info   :PEAKLib.Core] Initializing NetworkPrefabs.
+[Info   :PEAKLib.Core] Replaced PhotonNetwork.PrefabPool with CustomPrefabPool.
+[Info   :PEAKLib.Core] Finished initializing NetworkPrefabs.
+[Warning:PEAKLib.ModConfig] Missing SettingType: [Mod: Why So Laggy] DashboardKey (Type: BepInEx.Configuration.KeyboardShortcut)
+[Warning:PEAKLib.ModConfig] Missing SettingType: [Mod: Why So Laggy] CaptureKey (Type: BepInEx.Configuration.KeyboardShortcut)
+[Warning:PEAKLib.ModConfig] Missing SettingType: [Mod: Why So Laggy] MarkerKey (Type: BepInEx.Configuration.KeyboardShortcut)
+[Info   :WhySoLaggy] [WHY_LAG] Waiting 5s for all plugins to finish loading...
+[Info   :Bing Bong AI] Microphones: game sees [耳机 (iKF-King-S Hands-Free AG Audio)], uses '耳机 (iKF-King-S Hands-Free AG Audio)'; Windows has [耳机 (iKF-King-S Hands-Free AG Au].
+[Info   :Better Player Distance] BetterPlayerDistance v1.1.5 (AIAE) 已加载 | 显示模式=Hold | 贴近显示距离=False | 兼容模式=False | TimeTheme=未安装 / Not installed
+[Info   :WhySoLaggy] [WHY_LAG] FieldProbe disabled or rules file empty, skip
+[Info   :WhySoLaggy] [WHY_LAG] Profiling active!
+[Info   :PEAKLib.Core] Bundle loading screen finished.
+[Info   :  PeakAMap] Creating Canvas_MapsBoard.
+[Info   :PlayersInfo] [PlayersInfo] BarsCoordinator fallback-initialized in SafeTick.
+[Info   :Bing Bong AI] Bing Bong's brain in this lobby: 乌鸦吃鱼 (actor 1, this game).
+[Info   :ItemSpawnerEnhanced] [Perf:UIWarmUp] Full background warm-up completed in 2743.07 ms; items=157.
+[Info   :  PeakAMap] Custom map set to 110
+[Info   :  PeakAMap] Loading custom map 110
+[Info   :PlayersInfo] [PlayersInfo] Teammate bars initialized on GUIManager.Start
+[Info   :  PeakAMap] ShowBiomesInHUD set to true. Creating biomes text.
+[Warning:WhySoLaggy] [WHY_LAG] PhotonView spike! +165 in 1s (now: 982)
+[Info   :ItemSpawnerEnhanced] [Perf:UIWarmUp] Full background warm-up completed in 2386.82 ms; items=157.
+[Info   :ClimbInfoTracker] Started tracking climb d0d114fd-28d7-42f9-86e3-686ca8412a88.
+[Info   :StateKeeper] Bound to RunId 3e6e7cbc-4f40-42ad-9759-08def4bf5590
+[Info   :Bing Bong AI] Languages: en, ru, zh-hans, zh-hant
+[Warning:WhySoLaggy] [WHY_LAG] PhotonView spike! +347 in 1s (now: 1328)
+[Info   :WhereIsThing] PhaseTiming schema=1 reason=scan-restarted durationSeconds=0.124 nested=true; do not sum stages; P95UpperMs is a histogram bound; GC deltas are counts, not pause durations. gc0=0
+Update Count=11 TotalMs=70.191400 MaxMs=28.830400 P95UpperMs=28.830400 peakContext{objects=14 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39317}
+NetworkDiscovery Count=10 TotalMs=51.694700 MaxMs=28.783200 P95UpperMs=28.783200 peakContext{objects=14 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39317}
+ClassificationRetries Count=10 TotalMs=0.008000 MaxMs=0.005600 P95UpperMs=0.005600 peakContext{objects=0 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39314}
+LabelRefresh Count=2 TotalMs=16.461000 MaxMs=16.450000 P95UpperMs=16.450000 peakContext{objects=0 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39314}
+LabelProjection Count=10 TotalMs=0.192600 MaxMs=0.152500 P95UpperMs=0.152500 peakContext{objects=0 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39314}
+Scene01Tumbleweed Count=1 TotalMs=0.503100 MaxMs=0.503100 P95UpperMs=0.503100 peakContext{objects=1 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39315}
+Scene02GloomBell Count=1 TotalMs=0.011200 MaxMs=0.011200 P95UpperMs=0.011200 peakContext{objects=11 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39316}
+Scene03Spider Count=1 TotalMs=0.039500 MaxMs=0.039500 P95UpperMs=0.039500 peakContext{objects=14 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39317}
+Scene04Bees Count=1 TotalMs=0.045500 MaxMs=0.045500 P95UpperMs=0.045500 peakContext{objects=21 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39318}
+Scene05Scoutmaster Count=1 TotalMs=0.037700 MaxMs=0.037700 P95UpperMs=0.037700 peakContext{objects=25 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39319}
+Scene06Spikes Count=1 TotalMs=0.039900 MaxMs=0.039900 P95UpperMs=0.039900 peakContext{objects=38 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39320}
+Scene07Antlion Count=1 TotalMs=0.041900 MaxMs=0.041900 P95UpperMs=0.041900 peakContext{objects=48 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39321}
+Scene08Venus Count=1 TotalMs=0.039000 MaxMs=0.039000 P95UpperMs=0.039000 peakContext{objects=49 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39322}
+Scene09Tornado Count=1 TotalMs=0.037100 MaxMs=0.037100 P95UpperMs=0.037100 peakContext{objects=52 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39323}
+RegisteredTargets Count=2 TotalMs=1.027700 MaxMs=1.024600 P95UpperMs=1.024600 peakContext{objects=0 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39314}
+LabelTextRefresh Count=2 TotalMs=0.012700 MaxMs=0.012400 P95UpperMs=0.012400 peakContext{objects=0 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39314}
+NetworkClassify Count=67 TotalMs=49.053300 MaxMs=28.308000 P95UpperMs=2.048000 peakContext{objects=14 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39317}
+ZombieProximityCheck Count=1 TotalMs=0.000300 MaxMs=0.000300 P95UpperMs=0.000300 peakContext{objects=1 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39315}
+omittedDiscoveryFrames=0
+ScanCoverage path=PhotonGround scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonHeld scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonBackpack scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonPlaced scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=LuggageRegistry scene=4 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MushroomZombie scene=4 selection=2 skipped=0 starts=2 complete=2 zeroHitPasses=2 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Beetle scene=4 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scorpion scene=4 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GhostBall scene=4 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Statue scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TumbleWeed scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GloomBellTower scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Spider scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=BeeSwarm scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scoutmaster scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeTrap scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Antlion scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=VenusFlyTrap scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Tornado scene=4 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+coverageOmittedLookups=0
+PhotonSlowBatch frame=39315 processed=10 totalMs=6.2593 longestViewId=378 kind=Other viewMs=5.5490 viewStep=Index stepMs=5.5476 SetupMs=0.0009 IteratorMs=0.0015 IndexMs=6.2531 ItemMs=0.0000 BackpackMs=0.0000 PlacedMs=0.0000 ReconcileMs=0.0035 FinishMs=0.0003
+PhotonSlowBatch frame=39317 processed=7 totalMs=28.7828 longestViewId=784 kind=Other viewMs=28.3121 viewStep=Index stepMs=28.3106 SetupMs=0.0025 IteratorMs=0.0016 IndexMs=28.7743 ItemMs=0.0000 BackpackMs=0.0000 PlacedMs=0.0000 ReconcileMs=0.0041 FinishMs=0.0003
+PhotonSlowBatch frame=39322 processed=3 totalMs=5.3634 longestViewId=1317 kind=Other viewMs=4.6783 viewStep=Index stepMs=4.6762 SetupMs=0.0017 IteratorMs=0.0008 IndexMs=5.3572 ItemMs=0.0000 BackpackMs=0.0000 PlacedMs=0.0000 ReconcileMs=0.0035 FinishMs=0.0002
+photonSlowBatchThresholdMs=5 savedPhotonSlowBatches=3 omittedPhotonSlowBatches=0
+[Info   :WhereIsThing] PhaseTiming schema=1 reason=scan-restarted durationSeconds=36.129 nested=true; do not sum stages; P95UpperMs is a histogram bound; GC deltas are counts, not pause durations. gc0=4
+Update Count=5688 TotalMs=266.302100 MaxMs=10.763600 P95UpperMs=0.101594 peakContext{objects=125 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39330}
+NetworkDiscovery Count=5687 TotalMs=131.617700 MaxMs=8.603400 P95UpperMs=0.080635 peakContext{objects=371 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39355}
+ClassificationRetries Count=5687 TotalMs=11.826600 MaxMs=2.319900 P95UpperMs=0.001000 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39424}
+NetworkCleanup Count=7 TotalMs=2.119800 MaxMs=0.694500 P95UpperMs=0.694500 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=40998}
+LabelRefresh Count=72 TotalMs=0.827600 MaxMs=0.182000 P95UpperMs=0.012699 peakContext{objects=818 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39398}
+LabelProjection Count=5687 TotalMs=90.124900 MaxMs=1.859600 P95UpperMs=0.025398 peakContext{objects=157 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39333}
+Scene01Tumbleweed Count=8 TotalMs=0.018600 MaxMs=0.002700 P95UpperMs=0.002700 peakContext{objects=833 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39399}
+Scene02GloomBell Count=8 TotalMs=0.015600 MaxMs=0.002300 P95UpperMs=0.002300 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=40994}
+Scene03Spider Count=8 TotalMs=0.026300 MaxMs=0.009200 P95UpperMs=0.009200 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=43368}
+Scene04Bees Count=8 TotalMs=0.019300 MaxMs=0.003100 P95UpperMs=0.003100 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=40200}
+Scene05Scoutmaster Count=8 TotalMs=0.022100 MaxMs=0.003300 P95UpperMs=0.003300 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39403}
+Scene06Spikes Count=8 TotalMs=0.021500 MaxMs=0.005400 P95UpperMs=0.005400 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39404}
+Scene07Antlion Count=8 TotalMs=0.019900 MaxMs=0.002800 P95UpperMs=0.002800 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39405}
+Scene08Venus Count=8 TotalMs=0.020200 MaxMs=0.003900 P95UpperMs=0.003900 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=40204}
+Scene09Tornado Count=8 TotalMs=0.020600 MaxMs=0.003300 P95UpperMs=0.003300 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44978}
+Scene10Napberry Count=9 TotalMs=0.363700 MaxMs=0.347400 P95UpperMs=0.347400 peakContext{objects=67 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39324}
+Scene11Arrows Count=9 TotalMs=0.061100 MaxMs=0.039600 P95UpperMs=0.039600 peakContext{objects=82 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39325}
+Scene12Saw Count=9 TotalMs=0.058100 MaxMs=0.036400 P95UpperMs=0.036400 peakContext{objects=91 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39326}
+Scene13Roller Count=9 TotalMs=0.062500 MaxMs=0.039800 P95UpperMs=0.039800 peakContext{objects=94 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39327}
+Scene14Axe Count=9 TotalMs=0.056000 MaxMs=0.035700 P95UpperMs=0.035700 peakContext{objects=104 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39328}
+Scene15Jellyfish Count=9 TotalMs=0.062100 MaxMs=0.040700 P95UpperMs=0.040700 peakContext{objects=115 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39329}
+Scene17RunSettings Count=61 TotalMs=14.390900 MaxMs=9.991200 P95UpperMs=0.101594 peakContext{objects=125 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39330}
+Scene18RootItems Count=9 TotalMs=0.591300 MaxMs=0.572800 P95UpperMs=0.572800 peakContext{objects=135 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39331}
+Scene19RootFakeItems Count=9 TotalMs=0.135000 MaxMs=0.115100 P95UpperMs=0.115100 peakContext{objects=146 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39332}
+RunSettingObjectQuery Count=1 TotalMs=9.379400 MaxMs=9.379400 P95UpperMs=9.379400 peakContext{objects=125 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39330}
+RegisteredTargets Count=72 TotalMs=0.197400 MaxMs=0.008600 P95UpperMs=0.004000 peakContext{objects=67 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39324}
+LabelTextRefresh Count=72 TotalMs=0.276400 MaxMs=0.175100 P95UpperMs=0.002000 peakContext{objects=818 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39398}
+CreateLabel Count=3 TotalMs=2.816700 MaxMs=2.306500 P95UpperMs=2.306500 peakContext{objects=157 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39333}
+NetworkClassify Count=816 TotalMs=70.867100 MaxMs=7.901300 P95UpperMs=0.161270 peakContext{objects=371 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39355}
+Scene20Condor Count=10 TotalMs=4.576300 MaxMs=3.980600 P95UpperMs=3.980600 peakContext{objects=157 labels=0 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39333}
+ZombieProximityCheck Count=142 TotalMs=0.050100 MaxMs=0.000800 P95UpperMs=0.000800 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44827}
+WarningHudUpdate Count=1 TotalMs=0.158000 MaxMs=0.158000 P95UpperMs=0.158000 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44800}
+CondorWarningEvent Count=1 TotalMs=0.000300 MaxMs=0.000300 P95UpperMs=0.000300 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44799}
+WarningSoundPrepare Count=1 TotalMs=0.004400 MaxMs=0.004400 P95UpperMs=0.004400 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44800}
+CondorSoundPlay Count=1 TotalMs=1.590600 MaxMs=1.590600 P95UpperMs=1.590600 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44800}
+DiscoveryFrame objects=852 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=39400 scannedStatues=False ranCleanup=True updateMs=1.4930 statueMs=0.0000 cleanupMs=0.4103 projectionMs=0.0141
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=40202 scannedStatues=False ranCleanup=True updateMs=0.2812 statueMs=0.0000 cleanupMs=0.1863 projectionMs=0.0116
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=40998 scannedStatues=False ranCleanup=True updateMs=0.8492 statueMs=0.0000 cleanupMs=0.6945 projectionMs=0.0237
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=41878 scannedStatues=False ranCleanup=True updateMs=0.3597 statueMs=0.0000 cleanupMs=0.2441 projectionMs=0.0231
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=42678 scannedStatues=False ranCleanup=True updateMs=0.2983 statueMs=0.0000 cleanupMs=0.1987 projectionMs=0.0123
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=43453 scannedStatues=False ranCleanup=True updateMs=0.2938 statueMs=0.0000 cleanupMs=0.1987 projectionMs=0.0125
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=44251 scannedStatues=False ranCleanup=True updateMs=0.2937 statueMs=0.0000 cleanupMs=0.1872 projectionMs=0.0135
+omittedDiscoveryFrames=0
+ScanCoverage path=LuggageRegistry scene=4 selection=2 skipped=72 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MushroomZombie scene=4 selection=2 skipped=0 starts=72 complete=72 zeroHitPasses=72 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Beetle scene=4 selection=2 skipped=72 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scorpion scene=4 selection=2 skipped=72 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GhostBall scene=4 selection=2 skipped=72 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=NapberryPlant scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=ArrowShooter scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MovingSawBlade scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeRoller scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SwingingAxe scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SlipperyJellyfish scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Urch scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=ExplodingMushroom scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Geyser scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TrapChest scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SporeCloud scene=4 selection=2 skipped=0 starts=9 complete=9 zeroHitPasses=9 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0 subtreeQueries=0
+ScanCoverage path=RunSettingSources scene=4 selection=2 skipped=0 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=1 unavailable=0 initialQueries=1 fallbackQueries=0 candidates=711 matched=0 created=0 reused=0
+ScanCoverage path=RootItem scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=RootFakeItem scene=4 selection=2 skipped=9 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Condor scene=4 selection=2 skipped=0 starts=9 complete=9 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=27 matched=27 created=3 reused=24
+ScanCoverage path=Statue scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TumbleWeed scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GloomBellTower scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonGround scene=4 selection=2 skipped=71 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonHeld scene=4 selection=2 skipped=71 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonBackpack scene=4 selection=2 skipped=71 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonPlaced scene=4 selection=2 skipped=71 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Spider scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=BeeSwarm scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scoutmaster scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeTrap scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Antlion scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=VenusFlyTrap scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Tornado scene=4 selection=2 skipped=8 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+coverageOmittedLookups=0
+PhotonSlowBatch frame=39355 processed=2 totalMs=8.6030 longestViewId=1367 kind=Other viewMs=7.9055 viewStep=Index stepMs=7.9041 SetupMs=0.0025 IteratorMs=0.0012 IndexMs=8.5962 ItemMs=0.0000 BackpackMs=0.0000 PlacedMs=0.0000 ReconcileMs=0.0026 FinishMs=0.0005
+photonSlowBatchThresholdMs=5 savedPhotonSlowBatches=1 omittedPhotonSlowBatches=0
+[Info   :ClimbInfoTracker] Recorded climb result: Abandoned.
+[Info   :PEAKLib.ModConfig] Plugin PEAKLib.ModConfig unloaded!
+[Info   :WhereIsThing] PhaseTiming schema=1 reason=shutdown durationSeconds=28.756 nested=true; do not sum stages; P95UpperMs is a histogram bound; GC deltas are counts, not pause durations. gc0=8
+Update Count=4090 TotalMs=118.139300 MaxMs=2.750500 P95UpperMs=0.101594 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=48993}
+NetworkDiscovery Count=4089 TotalMs=34.333300 MaxMs=0.482900 P95UpperMs=0.064000 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45900}
+ClassificationRetries Count=4089 TotalMs=1.079500 MaxMs=0.006900 P95UpperMs=0.001000 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48287}
+NetworkCleanup Count=6 TotalMs=1.127200 MaxMs=0.335700 P95UpperMs=0.335700 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45900}
+LabelRefresh Count=53 TotalMs=3.224100 MaxMs=2.728800 P95UpperMs=0.016000 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=48993}
+LabelProjection Count=4089 TotalMs=61.082300 MaxMs=0.108600 P95UpperMs=0.025398 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48380}
+Scene01Tumbleweed Count=6 TotalMs=0.014100 MaxMs=0.003500 P95UpperMs=0.003500 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45830}
+Scene02GloomBell Count=6 TotalMs=0.014500 MaxMs=0.003000 P95UpperMs=0.003000 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45831}
+Scene03Spider Count=6 TotalMs=0.016200 MaxMs=0.003400 P95UpperMs=0.003400 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45832}
+Scene04Bees Count=6 TotalMs=0.015600 MaxMs=0.004100 P95UpperMs=0.004100 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45833}
+Scene05Scoutmaster Count=6 TotalMs=0.019700 MaxMs=0.003900 P95UpperMs=0.003900 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=47428}
+Scene06Spikes Count=6 TotalMs=0.015700 MaxMs=0.002900 P95UpperMs=0.002900 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46627}
+Scene07Antlion Count=6 TotalMs=0.019500 MaxMs=0.003800 P95UpperMs=0.003800 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48957}
+Scene08Venus Count=6 TotalMs=0.021300 MaxMs=0.005200 P95UpperMs=0.005200 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=49001}
+Scene09Tornado Count=6 TotalMs=0.016300 MaxMs=0.003700 P95UpperMs=0.003700 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46630}
+Scene10Napberry Count=6 TotalMs=0.013300 MaxMs=0.003200 P95UpperMs=0.003200 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46631}
+Scene11Arrows Count=6 TotalMs=0.014500 MaxMs=0.002900 P95UpperMs=0.002900 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45840}
+Scene12Saw Count=6 TotalMs=0.018800 MaxMs=0.004400 P95UpperMs=0.004400 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46633}
+Scene13Roller Count=6 TotalMs=0.018000 MaxMs=0.003700 P95UpperMs=0.003700 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46634}
+Scene14Axe Count=6 TotalMs=0.015600 MaxMs=0.003200 P95UpperMs=0.003200 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46635}
+Scene15Jellyfish Count=6 TotalMs=0.018700 MaxMs=0.004700 P95UpperMs=0.004700 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48225}
+Scene17RunSettings Count=33 TotalMs=2.772100 MaxMs=0.765800 P95UpperMs=0.101594 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=49009}
+Scene18RootItems Count=6 TotalMs=0.016400 MaxMs=0.003200 P95UpperMs=0.003200 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=49010}
+Scene19RootFakeItems Count=6 TotalMs=0.015100 MaxMs=0.002900 P95UpperMs=0.002900 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48228}
+RunSettingObjectQuery Count=1 TotalMs=0.760000 MaxMs=0.760000 P95UpperMs=0.760000 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=49009}
+RegisteredTargets Count=53 TotalMs=0.156300 MaxMs=0.009500 P95UpperMs=0.005040 peakContext{objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=48993}
+LabelTextRefresh Count=53 TotalMs=0.071400 MaxMs=0.002200 P95UpperMs=0.002000 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48291}
+Scene20Condor Count=6 TotalMs=0.038400 MaxMs=0.008400 P95UpperMs=0.008400 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48969}
+ZombieProximityCheck Count=100 TotalMs=0.034800 MaxMs=0.000800 P95UpperMs=0.000800 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46184}
+WarningHudUpdate Count=3 TotalMs=0.146800 MaxMs=0.056100 P95UpperMs=0.056100 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45138}
+CondorWarningEvent Count=1 TotalMs=0.000400 MaxMs=0.000400 P95UpperMs=0.000400 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=47978}
+WarningSoundPrepare Count=1 TotalMs=0.006300 MaxMs=0.006300 P95UpperMs=0.006300 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=47979}
+CondorSoundPlay Count=1 TotalMs=1.528200 MaxMs=1.528200 P95UpperMs=1.528200 peakContext{objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=47979}
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45102 scannedStatues=False ranCleanup=True updateMs=0.2862 statueMs=0.0000 cleanupMs=0.1909 projectionMs=0.0128
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=45900 scannedStatues=False ranCleanup=True updateMs=0.5073 statueMs=0.0000 cleanupMs=0.3357 projectionMs=0.0196
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=46710 scannedStatues=False ranCleanup=True updateMs=0.3199 statueMs=0.0000 cleanupMs=0.2071 projectionMs=0.0117
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=47508 scannedStatues=False ranCleanup=True updateMs=0.3132 statueMs=0.0000 cleanupMs=0.2049 projectionMs=0.0124
+DiscoveryFrame objects=882 labels=3 selection=2 scene=4 selectedItems=0 locationScopes=21 mapScope=0 frame=48297 scannedStatues=False ranCleanup=True updateMs=0.2819 statueMs=0.0000 cleanupMs=0.1881 projectionMs=0.0106
+DiscoveryFrame objects=0 labels=0 selection=2 scene=5 selectedItems=0 locationScopes=21 mapScope=0 frame=48993 scannedStatues=False ranCleanup=True updateMs=2.7505 statueMs=0.0000 cleanupMs=0.0005 projectionMs=0.0048
+omittedDiscoveryFrames=0
+ScanCoverage path=PhotonGround scene=4 selection=2 skipped=52 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonHeld scene=4 selection=2 skipped=52 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonBackpack scene=4 selection=2 skipped=52 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonPlaced scene=4 selection=2 skipped=52 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=LuggageRegistry scene=4 selection=2 skipped=51 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MushroomZombie scene=4 selection=2 skipped=0 starts=51 complete=51 zeroHitPasses=51 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Beetle scene=4 selection=2 skipped=51 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scorpion scene=4 selection=2 skipped=51 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GhostBall scene=4 selection=2 skipped=51 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Statue scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TumbleWeed scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GloomBellTower scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Spider scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=BeeSwarm scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scoutmaster scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeTrap scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Antlion scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=VenusFlyTrap scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Tornado scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=NapberryPlant scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=ArrowShooter scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MovingSawBlade scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeRoller scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SwingingAxe scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SlipperyJellyfish scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Urch scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=ExplodingMushroom scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Geyser scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TrapChest scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SporeCloud scene=4 selection=2 skipped=0 starts=5 complete=5 zeroHitPasses=5 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0 subtreeQueries=0
+ScanCoverage path=RootItem scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=RootFakeItem scene=4 selection=2 skipped=5 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Condor scene=4 selection=2 skipped=0 starts=5 complete=5 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=15 matched=15 created=0 reused=15
+ScanCoverage path=PhotonGround scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonHeld scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonBackpack scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=PhotonPlaced scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=LuggageRegistry scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MushroomZombie scene=5 selection=2 skipped=0 starts=2 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=2 openAtEnd=0 queries=0 unavailable=2 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Beetle scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scorpion scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GhostBall scene=5 selection=2 skipped=2 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Statue scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TumbleWeed scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=GloomBellTower scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Spider scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=BeeSwarm scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Scoutmaster scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeTrap scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Antlion scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=VenusFlyTrap scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Tornado scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=NapberryPlant scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=ArrowShooter scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=MovingSawBlade scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SpikeRoller scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SwingingAxe scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SlipperyJellyfish scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Urch scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=ExplodingMushroom scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Geyser scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=TrapChest scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=SporeCloud scene=5 selection=2 skipped=0 starts=1 complete=1 zeroHitPasses=1 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0 subtreeQueries=0
+ScanCoverage path=RunSettingSources scene=5 selection=2 skipped=0 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=1 unavailable=0 initialQueries=1 fallbackQueries=0 candidates=50 matched=0 created=0 reused=0
+ScanCoverage path=RootItem scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=RootFakeItem scene=5 selection=2 skipped=1 starts=0 complete=0 zeroHitPasses=0 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+ScanCoverage path=Condor scene=5 selection=2 skipped=0 starts=1 complete=1 zeroHitPasses=1 partialEnds=0 interrupted=0 openAtEnd=0 queries=0 unavailable=0 initialQueries=0 fallbackQueries=0 candidates=0 matched=0 created=0 reused=0
+coverageOmittedLookups=0
+photonSlowBatchThresholdMs=5 savedPhotonSlowBatches=0 omittedPhotonSlowBatches=0

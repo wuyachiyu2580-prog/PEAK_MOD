@@ -61,7 +61,10 @@ namespace WhereIsThing
         Gloom,
         Citadel,
         Clown,
-        Other
+        Other,
+        Big,
+        Ordinary,
+        Explorer
     }
 
     internal enum ThingSceneTargetType
@@ -94,7 +97,10 @@ namespace WhereIsThing
         BounceShroomPlaced,
         RopePlaced,
         PitonPlaced,
-        MagicBeanVine
+        MagicBeanVine,
+        Condor,
+        Sun,
+        Moon
     }
 
     internal sealed class ThingTargetDefinition
@@ -138,8 +144,7 @@ namespace WhereIsThing
 
         public static ThingTargetDefinition CreateOrdinaryLuggage()
         {
-            return new ThingTargetDefinition(Enum.GetValues(typeof(ThingLuggageType)).Cast<ThingLuggageType>()
-                .Where(ThingCatalog.IsOrdinaryLuggageType).ToArray());
+            return new ThingTargetDefinition(ThingLuggageType.Ordinary);
         }
 
         private ThingTargetDefinition(ThingSceneTargetType sceneTargetType, IEnumerable<Item> prefabs)
@@ -172,6 +177,7 @@ namespace WhereIsThing
 
         public ThingTargetKind Kind { get; private set; }
         public bool IsLuggage { get { return Kind == ThingTargetKind.Luggage; } }
+        public IReadOnlyList<ThingLuggageType> LuggageMembers => _luggageMembers;
         public bool IsLuggageGroup { get { return IsLuggage && _luggageMembers.Length > 1; } }
         public int SelectedLuggageCount(HashSet<ThingLuggageType> selected)
         {
@@ -279,22 +285,14 @@ namespace WhereIsThing
 
     internal static class ThingCatalog
     {
+        private static readonly MethodInfo GetSpawnPoolMethod = typeof(Spawner).GetMethod("GetSpawnPool", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly ThingLuggageType[] LuggageTypes =
         {
             ThingLuggageType.RespawnChest,
-            ThingLuggageType.Beach,
-            ThingLuggageType.Jungle,
-            ThingLuggageType.Tundra,
-            ThingLuggageType.Caldera,
-            ThingLuggageType.Climber,
-            ThingLuggageType.Ancient,
             ThingLuggageType.Cursed,
-            ThingLuggageType.Mesa,
-            ThingLuggageType.Roots,
-            ThingLuggageType.Gloom,
-            ThingLuggageType.Citadel,
-            ThingLuggageType.Clown,
-            ThingLuggageType.Other
+            ThingLuggageType.Big,
+            ThingLuggageType.Ordinary,
+            ThingLuggageType.Explorer
         };
 
         private static readonly ThingSceneTargetType[] SceneTargetTypes =
@@ -303,6 +301,9 @@ namespace WhereIsThing
             ThingSceneTargetType.Beetle,
             ThingSceneTargetType.Scorpion,
             ThingSceneTargetType.Spider,
+            ThingSceneTargetType.Condor,
+            ThingSceneTargetType.Sun,
+            ThingSceneTargetType.Moon,
             ThingSceneTargetType.BeeSwarm,
             ThingSceneTargetType.Scoutmaster,
             ThingSceneTargetType.TumbleWeed,
@@ -338,8 +339,6 @@ namespace WhereIsThing
         private static readonly string[] SurvivalToolWords = { "checkpoint flag", "conch", "magic bean", "megaphone", "portable stove", "firewood", "stick", "stone" };
         private static readonly string[] ToyWords = { "bishop", "basketball", "ball", "frisbee", "king", "knight", "pawn", "queen", "rook", "toy", "bingbong", "boombox", "record" };
         private static readonly Dictionary<string, string> ExactCategoryOverrides = BuildExactCategoryOverrides();
-        private static readonly MethodInfo GetSpawnPoolMethod = typeof(Spawner).GetMethod("GetSpawnPool", BindingFlags.Instance | BindingFlags.NonPublic);
-
         private static Dictionary<string, string> BuildExactCategoryOverrides()
         {
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -459,6 +458,7 @@ namespace WhereIsThing
         {
             switch (sceneTargetType)
             {
+                case ThingSceneTargetType.Condor:
                 case ThingSceneTargetType.SlipperyJellyfish:
                 case ThingSceneTargetType.Urch:
                 case ThingSceneTargetType.SporeCloud:
@@ -524,38 +524,23 @@ namespace WhereIsThing
                 switch (luggageType)
                 {
                     case ThingLuggageType.RespawnChest: return "复活雕像";
-                    case ThingLuggageType.Beach: return "海滩行李箱";
-                    case ThingLuggageType.Jungle: return "丛林行李箱";
-                    case ThingLuggageType.Tundra: return "苔原行李箱";
-                    case ThingLuggageType.Caldera: return "火山口行李箱";
-                    case ThingLuggageType.Climber: return "攀登行李箱";
-                    case ThingLuggageType.Ancient: return "远古行李箱";
-                    case ThingLuggageType.Cursed: return "诅咒行李箱";
-                    case ThingLuggageType.Mesa: return "台地行李箱";
-                    case ThingLuggageType.Roots: return "根系行李箱";
-                    case ThingLuggageType.Gloom: return "阴郁行李箱";
-                    case ThingLuggageType.Citadel: return "城塞行李箱";
-                    case ThingLuggageType.Clown: return "小丑行李箱";
-                    default: return "其他行李箱";
+                    case ThingLuggageType.Cursed:
+                    case ThingLuggageType.Ancient: return "古老行李箱";
+                    case ThingLuggageType.Big: return "大号行李箱";
+                    case ThingLuggageType.Ordinary: return "行李箱";
+                    case ThingLuggageType.Explorer: return "探险家行李箱";
+                    default: return "行李箱";
                 }
             }
 
             switch (luggageType)
             {
                 case ThingLuggageType.RespawnChest: return "Revival Statue";
-                case ThingLuggageType.Beach: return "Beach Luggage";
-                case ThingLuggageType.Jungle: return "Jungle Luggage";
-                case ThingLuggageType.Tundra: return "Tundra Luggage";
-                case ThingLuggageType.Caldera: return "Caldera Luggage";
-                case ThingLuggageType.Climber: return "Climber Luggage";
+                case ThingLuggageType.Cursed:
                 case ThingLuggageType.Ancient: return "Ancient Luggage";
-                case ThingLuggageType.Cursed: return "Cursed Luggage";
-                case ThingLuggageType.Mesa: return "Mesa Luggage";
-                case ThingLuggageType.Roots: return "Roots Luggage";
-                case ThingLuggageType.Gloom: return "Gloom Luggage";
-                case ThingLuggageType.Citadel: return "Citadel Luggage";
-                case ThingLuggageType.Clown: return "Clown Luggage";
-                default: return "Other Luggage";
+                case ThingLuggageType.Big: return "Big Luggage";
+                case ThingLuggageType.Explorer: return "Explorer Luggage";
+                default: return "Luggage";
             }
         }
 
@@ -569,6 +554,9 @@ namespace WhereIsThing
                     case ThingSceneTargetType.Beetle: return "甲虫";
                     case ThingSceneTargetType.Scorpion: return "蝎子";
                     case ThingSceneTargetType.Spider: return "蜘蛛";
+                    case ThingSceneTargetType.Sun: return "太阳";
+                    case ThingSceneTargetType.Moon: return "月亮";
+                    case ThingSceneTargetType.Condor: return "秃鹫";
                     case ThingSceneTargetType.BeeSwarm: return "蜂群";
                     case ThingSceneTargetType.Scoutmaster: return "童军领队";
                     case ThingSceneTargetType.TumbleWeed: return "风滚草";
@@ -603,6 +591,9 @@ namespace WhereIsThing
                 case ThingSceneTargetType.Beetle: return "Beetle";
                 case ThingSceneTargetType.Scorpion: return "Scorpion";
                 case ThingSceneTargetType.Spider: return "Spider";
+                case ThingSceneTargetType.Sun: return "Sun";
+                case ThingSceneTargetType.Moon: return "Moon";
+                case ThingSceneTargetType.Condor: return "Condor";
                 case ThingSceneTargetType.BeeSwarm: return "Bee Swarm";
                 case ThingSceneTargetType.Scoutmaster: return "Scoutmaster";
                 case ThingSceneTargetType.TumbleWeed: return "Tumbleweed";
@@ -666,95 +657,68 @@ namespace WhereIsThing
         {
             if (luggage == null)
             {
-                return ThingLuggageType.Other;
+                return ThingLuggageType.Ordinary;
             }
             if (luggage is RespawnChest)
             {
                 return ThingLuggageType.RespawnChest;
             }
 
-            string objectName = luggage.gameObject == null ? string.Empty : luggage.gameObject.name.ToLowerInvariant();
-            if (luggage is LuggageCursed || objectName.Contains("cursed"))
+            string objectName = luggage.gameObject == null ? string.Empty : luggage.gameObject.name;
+            if (luggage is LuggageCursed || objectName.IndexOf("cursed", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                objectName.IndexOf("ancient", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 return ThingLuggageType.Cursed;
             }
-            if (objectName.Contains("ancient"))
+            if (objectName.IndexOf("LuggageBig", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return ThingLuggageType.Ancient;
+                return ThingLuggageType.Big;
+            }
+            if (objectName.IndexOf("explor", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                objectName.IndexOf("climber", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return ThingLuggageType.Explorer;
             }
 
-            SpawnPool effectiveSpawnPool = GetEffectiveLuggageSpawnPool(luggage);
-            if (luggage.gameObject.CompareTag("ClownLuggage") || objectName.Contains("clown") || effectiveSpawnPool.HasFlag(SpawnPool.LuggageClown))
+            SpawnPool spawnPool = luggage.spawnPool;
+            if (luggage.spawnMode == Spawner.SpawnMode.HeightBasedSpawnPools)
             {
-                return ThingLuggageType.Clown;
+                spawnPool = GetEffectiveLuggageSpawnPool(luggage, spawnPool);
             }
+            if ((spawnPool & SpawnPool.LuggageClimber) != 0)
+            {
+                return ThingLuggageType.Explorer;
+            }
+            return ThingLuggageType.Ordinary;
+        }
 
-            ThingLuggageType[] orderedTypes =
+        private static SpawnPool GetEffectiveLuggageSpawnPool(Luggage luggage, SpawnPool fallback)
+        {
+            if (GetSpawnPoolMethod == null) return fallback;
+            try
             {
-                ThingLuggageType.Beach,
-                ThingLuggageType.Jungle,
-                ThingLuggageType.Tundra,
-                ThingLuggageType.Caldera,
-                ThingLuggageType.Climber,
-                ThingLuggageType.Ancient,
-                ThingLuggageType.Mesa,
-                ThingLuggageType.Roots,
-                ThingLuggageType.Gloom,
-                ThingLuggageType.Citadel
-            };
-            SpawnPool[] pools =
-            {
-                SpawnPool.LuggageBeach,
-                SpawnPool.LuggageJungle,
-                SpawnPool.LuggageTundra,
-                SpawnPool.LuggageCaldera,
-                SpawnPool.LuggageClimber,
-                SpawnPool.LuggageAncient,
-                SpawnPool.LuggageMesa,
-                SpawnPool.LuggageRoots,
-                SpawnPool.LuggageGloom,
-                SpawnPool.LuggageCitadel
-            };
-            for (int i = 0; i < pools.Length; i++)
-            {
-                if (effectiveSpawnPool.HasFlag(pools[i]))
-                {
-                    return orderedTypes[i];
-                }
+                object value = GetSpawnPoolMethod.Invoke(luggage, null);
+                if (value is SpawnPool effectivePool) return effectivePool;
             }
-            return ThingLuggageType.Other;
+            catch
+            {
+                // Fall back to the serialized pool if the game changes the method.
+            }
+            return fallback;
         }
 
         public static bool IsOrdinaryLuggageType(ThingLuggageType type)
         {
-            return type != ThingLuggageType.RespawnChest && type != ThingLuggageType.Ancient &&
-                type != ThingLuggageType.Cursed && type != ThingLuggageType.Clown;
+            return type == ThingLuggageType.Ordinary;
         }
 
-        private static SpawnPool GetEffectiveLuggageSpawnPool(Luggage luggage)
+        public static ThingLuggageType NormalizeLuggageType(ThingLuggageType type)
         {
-            if (GetSpawnPoolMethod != null)
-            {
-                try
-                {
-                    object value = GetSpawnPoolMethod.Invoke(luggage, null);
-                    if (value is SpawnPool)
-                    {
-                        return (SpawnPool)value;
-                    }
-                }
-                catch
-                {
-                    // Fall back to the serialized pool if the game changes this method.
-                }
-            }
-
-            return luggage.spawnPool;
-        }
-
-        public static string GetLuggageDisplayName(ThingNameLanguage language)
-        {
-            return UseChineseNames(language) ? "行李箱" : "Luggage";
+            if (type == ThingLuggageType.Ancient || type == ThingLuggageType.Cursed) return ThingLuggageType.Cursed;
+            if (type == ThingLuggageType.Climber || type == ThingLuggageType.Explorer) return ThingLuggageType.Explorer;
+            if (type == ThingLuggageType.Big) return ThingLuggageType.Big;
+            if (type == ThingLuggageType.RespawnChest) return ThingLuggageType.RespawnChest;
+            return ThingLuggageType.Ordinary;
         }
 
         public static LocalizedText.Language ResolveNameLanguage(ThingNameLanguage language)
@@ -776,7 +740,7 @@ namespace WhereIsThing
 
         public static string GetOrdinaryLuggageName(ThingNameLanguage language)
         {
-            return UseChineseNames(language) ? "普通行李箱" : "Ordinary Luggage";
+            return GetLuggageDisplayName(ThingLuggageType.Ordinary, language);
         }
 
         public static string GetActiveTrapSuffix(ThingNameLanguage language)
@@ -784,44 +748,16 @@ namespace WhereIsThing
             return UseChineseNames(language) ? "危险仍在生效" : "Active hazard";
         }
 
-        public static string GetLuggageLabelName(Luggage luggage, ThingNameLanguage language)
-        {
-            if (luggage == null)
-            {
-                return GetLuggageDisplayName(language);
-            }
-
-            try
-            {
-                if (language == ThingNameLanguage.Game)
-                {
-                    string gameName = luggage.GetName();
-                    if (IsUsableName(gameName)) return gameName;
-                }
-
-                LocalizedText.Language gameLanguage = ResolveNameLanguage(language);
-                string localized = LocalizedText.GetText(luggage.displayName, gameLanguage);
-                if (!string.IsNullOrEmpty(localized) && !localized.StartsWith("LOC: ", StringComparison.OrdinalIgnoreCase))
-                {
-                    return localized;
-                }
-            }
-            catch
-            {
-                // Luggage localization is unavailable during early scene loading.
-            }
-
-            return GetLuggageDisplayName(language);
-        }
-
         public static string GetSceneTargetCategory(ThingSceneTargetType sceneTargetType)
         {
+            if (sceneTargetType == ThingSceneTargetType.Sun || sceneTargetType == ThingSceneTargetType.Moon) return "Navigation";
             switch (sceneTargetType)
             {
                 case ThingSceneTargetType.MushroomZombie:
                 case ThingSceneTargetType.Beetle:
                 case ThingSceneTargetType.Scorpion:
                 case ThingSceneTargetType.Spider:
+                case ThingSceneTargetType.Condor:
                 case ThingSceneTargetType.BeeSwarm:
                 case ThingSceneTargetType.Scoutmaster:
                     return "Hostile Creatures";

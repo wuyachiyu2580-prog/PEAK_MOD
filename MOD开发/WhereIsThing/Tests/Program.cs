@@ -30,7 +30,16 @@ internal static class Program
         SingletonAsset<ItemDatabase>.Instance=new ItemDatabase();
         foreach(var item in new[]{Root,Mandrake,Hidden,Bandage,Kit,Remedy}) SingletonAsset<ItemDatabase>.Instance.itemLookup[item.itemID]=item;
         Catalog=ThingCatalog.Load();
-        IdentityAndPlants();MigrationAndCodec();Chests();Languages();Segments();
+        PaletteTests.Run(Check,Catalog);
+        var bird = Catalog.Single(x => x.IsSceneTarget && x.SceneTargetType == ThingSceneTargetType.Condor);
+        Check("condor catalog category and localized title", bird.Category == "Hostile Creatures" &&
+            bird.GetDisplayName(ThingNameLanguage.SimplifiedChinese) == "秃鹫" && bird.GetDisplayName(ThingNameLanguage.English) == "Condor");
+        var birdPreset = new ThingPresetDefinition("bird", "Condor");
+        Check("condor selection is opt-in", !bird.IsSelected(birdPreset.SelectedItemIds, birdPreset.SelectedLuggageTypes, birdPreset.SelectedSceneTargetTypes));
+        bird.SetSelected(birdPreset.SelectedItemIds, birdPreset.SelectedLuggageTypes, birdPreset.SelectedSceneTargetTypes, true);
+        var savedBird = ThingPresetCodec.DeserializePresets(ThingPresetCodec.SerializePresets(new[] { birdPreset })).Single();
+        Check("condor round-trips as an independent shared and local preset token", savedBird.SelectedSceneTargetTypes.SetEquals(new[] {ThingSceneTargetType.Condor}) && savedBird.SelectedItemIds.Count == 0);
+        IdentityAndPlants();PickupIndex();MigrationAndCodec();Chests();Languages();Segments();
         PresetAndTraitTests.Run(Check, Make);
         NapberryTests.Run(Check, Make);
         Console.WriteLine($"All {_passed} regression checks passed. Unity rendering, physics and networking require in-game validation.");
@@ -49,12 +58,39 @@ internal static class Program
         p.Plants();Check("unpicked Item label uses carrier transform",p.Labels.Count==1 && p.Labels.Values.First().target==Hidden.transform);
         Check("unpicked Item label names real mandrake",p.Labels.Values.First().title()=="Mandrake");
         Hidden.itemState=ItemState.Held;Check("pickup invalidates ground label",!p.Labels.Values.First().valid());Hidden.itemState=ItemState.Ground;
-        var fake=new FakeItem{realItemPrefab=Root};WhereIsThingPlugin.FakeItems.Add(fake);
+        var fake=new FakeItem{realItemPrefab=Root};p.NewPickup(fake);
         p._selectedIds.Add(1);p.Plants();Check("selected FakeItem plant is found",p.Labels.ContainsKey("plant:"+fake.GetInstanceID()));
         var label=p.Labels["plant:"+fake.GetInstanceID()];fake.pickedUp=true;Check("picked FakeItem label expires",!label.valid());fake.pickedUp=false;
         p._effectiveScopes=ThingLocationScope.Held;Check("Ground scope controls terrain plants",!label.valid());
         p._effectiveScopes=ThingLocationScope.Ground;p._selectedIds.Remove(1);Check("deselection expires plant label",!label.valid());
         p.Plants();Check("rediscovery does not duplicate plant entities",p.Labels.Count==3);
+        p._selectedIds.Add(1);p.Labels.Clear();fake.gameObject.activeInHierarchy=false;p.Plants();
+        Check("hidden root is skipped",!p.Labels.ContainsKey("plant:"+fake.GetInstanceID()));
+        fake.gameObject.activeInHierarchy=true;p.Plants();
+        Check("denied root pickup is rediscovered without a new Awake",p.Labels.ContainsKey("plant:"+fake.GetInstanceID()));
+    }
+
+    private static void PickupIndex()
+    {
+        var index = new SceneComponentIndex<FakeItem>();
+        var first = new FakeItem(); var second = new FakeItem(); var third = new FakeItem(); var late = new FakeItem();
+        var asset = new FakeItem(); asset.gameObject.scene.Valid = false;
+        index.Seed(new[] {first, second, third, first, asset, null});
+        var seen = new List<FakeItem>();
+        Check("initial snapshot filters in count-limited batches", !index.VisitBatch(seen.Add, 2, double.PositiveInfinity) && seen.Count == 0);
+        index.Observe(third);
+        index.VisitBatch(seen.Add, 8, double.PositiveInfinity);
+        Check("one candidate advances per count-limited batch", !index.VisitBatch(seen.Add, 1, double.PositiveInfinity) && seen.SequenceEqual(new[] {third}));
+        index.Observe(late); index.Observe(late);
+        second.gameObject.scene.Valid = false;
+        Check("removed candidate and mid-pass append preserve remaining candidates", index.VisitBatch(seen.Add, 4, double.PositiveInfinity) && seen.SequenceEqual(new[] {third, first}));
+        seen.Clear(); index.VisitBatch(seen.Add, 8, double.PositiveInfinity);
+        Check("next pass visits live candidates and late arrival exactly once", seen.Count == 3 && seen.ToHashSet().SetEquals(new[] {first, third, late}));
+        seen.Clear(); index.VisitBatch(seen.Add, 1, double.PositiveInfinity); index.RestartPass(); seen.Clear();
+        Check("restarting a partial pass rechecks all candidates", index.VisitBatch(seen.Add, 8, double.PositiveInfinity) && seen.Count == 3);
+        index.Clear(); index.Observe(first); index.Seed(new[] {second}); seen.Clear();
+        index.VisitBatch(seen.Add, 8, double.PositiveInfinity);
+        Check("new scene drops old candidates and invalid scene objects", index.VisitBatch(seen.Add, 8, double.PositiveInfinity) && seen.Count == 0);
     }
     private static void MigrationAndCodec()
     {
@@ -69,17 +105,50 @@ internal static class Program
         custom.SelectedItemIds.Remove(1);p.Migrate();Check("migration runs once and preserves later edits",custom.SelectedItemIds.SetEquals(new ushort[]{2}));
         var encoded=ThingPresetCodec.SerializePresets(p._localPresets);var decoded=ThingPresetCodec.DeserializePresets(encoded);
         Check("old preset wire format roundtrips special characters",decoded[1].Name==custom.Name && decoded[1].SelectedItemIds.SetEquals(custom.SelectedItemIds));
-        Check("legacy luggage and trap tokens survive roundtrip",decoded[1].SelectedLuggageTypes.SetEquals(custom.SelectedLuggageTypes) && decoded[1].SelectedSceneTargetTypes.Contains(ThingSceneTargetType.TrapChest));
+        Check("legacy luggage choices migrate and trap tokens survive roundtrip",decoded[1].SelectedLuggageTypes.SetEquals(new[]{ThingLuggageType.Ordinary}) && decoded[1].SelectedSceneTargetTypes.Contains(ThingSceneTargetType.TrapChest));
         var edited=new WhereIsThingPlugin();edited._catalog=Catalog;var editedSurvival=ThingPresetFactory.CreateSurvivalPreset();editedSurvival.SelectedItemIds.UnionWith(new ushort[]{3,5});edited._localPresets.Add(editedSurvival);edited.Migrate();
         Check("edited survival selection retains user intent",editedSurvival.SelectedItemIds.SetEquals(new ushort[]{2,5}));
     }
     private static void Chests()
     {
-        var group=ThingTargetDefinition.CreateOrdinaryLuggage();var ids=new HashSet<ushort>();var types=new HashSet<ThingLuggageType>{ThingLuggageType.Jungle};var scenes=new HashSet<ThingSceneTargetType>();
-        Check("ordinary group preserves partial region selection",group.IsSelected(ids,types,scenes)&&group.SelectedLuggageCount(types)==1&&group.LuggageMemberCount==10);
-        group.SetSelected(ids,types,scenes,true);Check("ordinary group selects all ten legacy pools",types.Count==10&&!types.Contains(ThingLuggageType.Ancient)&&!types.Contains(ThingLuggageType.RespawnChest));
-        group.SetSelected(ids,types,scenes,false);Check("ordinary group clear affects only its pools",types.Count==0);
-        var p=new WhereIsThingPlugin();p._selectedLuggageTypes.Add(ThingLuggageType.Beach);p._selectedSceneTargetTypes.Add(ThingSceneTargetType.TrapChest);
+        var mixed = new Luggage { spawnPool = SpawnPool.LuggageJungle | SpawnPool.LuggageBeach };
+        Check("region-specific ordinary luggage is grouped as ordinary", ThingCatalog.GetLuggageType(mixed) == ThingLuggageType.Ordinary);
+        mixed.spawnPool = SpawnPool.LuggageClimber;
+        Check("explorer luggage is recognized by its climber spawn pool", ThingCatalog.GetLuggageType(mixed) == ThingLuggageType.Explorer);
+        mixed.spawnMode = Spawner.SpawnMode.HeightBasedSpawnPools;
+        mixed.spawnPool = SpawnPool.LuggageJungle;
+        mixed.effectiveSpawnPool = SpawnPool.LuggageClimber;
+        mixed.useEffectiveSpawnPool = true;
+        Check("height-based explorer luggage uses its effective spawn pool", ThingCatalog.GetLuggageType(mixed) == ThingLuggageType.Explorer);
+        mixed.spawnMode = Spawner.SpawnMode.SpawnPool;
+        mixed.useEffectiveSpawnPool = false;
+        mixed.spawnPool = SpawnPool.LuggageJungle;
+        mixed.gameObject.name = "MirageLuggageBig";
+        Check("big luggage is recognized by game prefab name", ThingCatalog.GetLuggageType(mixed) == ThingLuggageType.Big);
+        mixed.gameObject.name = "MirageLuggageAncient";
+        Check("ancient luggage prefab is grouped as cursed luggage", ThingCatalog.GetLuggageType(mixed) == ThingLuggageType.Cursed);
+        Check("legacy region types migrate to ordinary", ThingCatalog.NormalizeLuggageType(ThingLuggageType.Jungle) == ThingLuggageType.Ordinary);
+        Check("legacy climber luggage selection migrates to explorer luggage", ThingCatalog.NormalizeLuggageType(ThingLuggageType.Climber) == ThingLuggageType.Explorer);
+        Check("explorer luggage has its own selectable game-facing name", ThingTargetDefinition.CreateLuggage(ThingLuggageType.Explorer).GetDisplayName(ThingNameLanguage.SimplifiedChinese) == "探险家行李箱");
+        var filtered = new WhereIsThingPlugin();
+        filtered._selectedLuggageTypes.Add(ThingLuggageType.Jungle);
+        var other = new Luggage { spawnPool = SpawnPool.LuggageBeach };
+        for (int i = 0; i < 32; i++) filtered.Chest(other);
+        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1024; i++) filtered.Chest(other);
+        long filteredBytes = GC.GetAllocatedBytesForCurrentThread() - allocationStart;
+        Check("1024 rejected ordinary chests allocate zero bytes in the game doubles", filteredBytes == 0 && filtered.Labels.Count == 0);
+        filtered._selectedLuggageTypes.Clear();
+        filtered._selectedSceneTargetTypes.Add(ThingSceneTargetType.TrapChest);
+        filtered.Chest(other);
+        Check("trap-only selection excludes ordinary chest", filtered.Labels.Count == 0);
+        other.gameObject.Components.Add(new Peak.TrickLuggage { statusField = new StatusField() });
+        filtered.Chest(other);
+        Check("a later trap component is discovered", filtered.Labels.Count == 1);
+        var group=ThingTargetDefinition.CreateOrdinaryLuggage();var ids=new HashSet<ushort>();var types=new HashSet<ThingLuggageType>{ThingLuggageType.Ordinary};var scenes=new HashSet<ThingSceneTargetType>();
+        Check("ordinary luggage is one distinct type",group.IsSelected(ids,types,scenes)&&group.LuggageMemberCount==1);
+        group.SetSelected(ids,types,scenes,false);Check("ordinary luggage selection clears its own type",types.Count==0);
+        var p=new WhereIsThingPlugin();p._selectedLuggageTypes.Add(ThingLuggageType.Ordinary);p._selectedSceneTargetTypes.Add(ThingSceneTargetType.TrapChest);
         var luggage=new Luggage {spawnPool=SpawnPool.LuggageBeach};var trap=new Peak.TrickLuggage{statusField=new StatusField()};luggage.gameObject.Components.Add(trap);
         p.Chest(luggage);p.Chest(luggage);Check("chest and trap selections share a single label",p.Labels.Count==1);
         var label=p.Labels.Values.Single();Check("trap label overrides ordinary name",label.title()=="Trap Chest");
@@ -99,7 +168,7 @@ internal static class Program
             Check("explicit English ignores game language: "+game,ThingCatalog.GetDisplayName(Root,ThingNameLanguage.English)=="Medicinal Root"&&ThingCatalog.GetContainerSuffix(ThingNameLanguage.English)=="In backpack");
             Check("explicit Chinese ignores game language: "+game,ThingCatalog.GetDisplayName(Root,ThingNameLanguage.SimplifiedChinese)=="中文Medicinal Root"&&ThingCatalog.GetStatueSuffix(ThingNameLanguage.SimplifiedChinese)=="雕像上");
             Check("new scope UI follows game: "+game,ThingUi.MapScopeLabel(ThingMapScope.CurrentSegment).Contains(zh?"当前关卡":"Current segment"));
-            Check("new chest text follows effective name language: "+game,ThingCatalog.GetOrdinaryLuggageName(ThingNameLanguage.Game)==(zh?"普通行李箱":"Ordinary Luggage"));
+            Check("ordinary luggage label uses game's item name: "+game,ThingCatalog.GetOrdinaryLuggageName(ThingNameLanguage.Game)==(zh?"行李箱":"Luggage"));
         }
         LocalizedText.CURRENT_LANGUAGE=LocalizedText.Language.SimplifiedChinese;Root.GameNameOverride="LOC: missing";
         Check("invalid Game name retries the selected language table",ThingCatalog.GetDisplayName(Root,ThingNameLanguage.Game)=="中文Medicinal Root");Root.GameNameOverride=null;

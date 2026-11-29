@@ -14,11 +14,25 @@ namespace WhereIsThing
         private const float CellHeight = 48f;
         private const float CellSpacing = 6f;
 
-        private readonly Canvas _canvas;
         private TMP_FontAsset _font;
         private readonly Action<HashSet<ushort>, HashSet<ThingLuggageType>, HashSet<ThingSceneTargetType>, ThingNameLanguage> _apply;
         private readonly Action _cancel;
+        private readonly Action<ThingTargetDefinition> _editColor;
+        private readonly Action<string> _editCategoryColor;
+        private readonly Func<ThingTargetDefinition, Color> _getColor;
+        private readonly Func<string, Color> _getCategoryColor;
+        private readonly List<KeyValuePair<ThingTargetDefinition, Image>> _swatches = new List<KeyValuePair<ThingTargetDefinition, Image>>();
+        private readonly List<KeyValuePair<string, Image>> _categorySwatches = new List<KeyValuePair<string, Image>>();
+        private readonly Button _selectAll, _clearVisible, _applyButton;
+        private bool _readOnly;
+        internal void RefreshColorSwatches()
+        {
+            if (!_isOpen) return;
+            foreach (var entry in _swatches) entry.Value.color = _getColor(entry.Key);
+            foreach (var entry in _categorySwatches) entry.Value.color = _getCategoryColor(entry.Key);
+        }
         private readonly GameObject _root;
+        internal CanvasGroup InputGroup => _root.GetComponent<CanvasGroup>() ?? _root.AddComponent<CanvasGroup>();
         private readonly GameObject _cursorWindowObject;
         private readonly MenuWindow _cursorWindow;
         private readonly RectTransform _viewport;
@@ -37,8 +51,6 @@ namespace WhereIsThing
         private HashSet<ThingLuggageType> _workingLuggageTypes = new HashSet<ThingLuggageType>();
         private HashSet<ThingSceneTargetType> _workingSceneTargetTypes = new HashSet<ThingSceneTargetType>();
         private bool _selectedOnly;
-        private bool _advancedLuggage;
-        private readonly ThingTargetDefinition _ordinaryLuggage = ThingTargetDefinition.CreateOrdinaryLuggage();
         private bool _isOpen;
         private bool _isRebuilding;
         private float _lastListWidth = -1f;
@@ -46,12 +58,15 @@ namespace WhereIsThing
         private CursorLockMode _previousCursorLockState;
 
         public ThingSelectionWindow(Canvas canvas, TMP_FontAsset font,
-            Action<HashSet<ushort>, HashSet<ThingLuggageType>, HashSet<ThingSceneTargetType>, ThingNameLanguage> apply, Action cancel)
+            Action<HashSet<ushort>, HashSet<ThingLuggageType>, HashSet<ThingSceneTargetType>, ThingNameLanguage> apply, Action cancel,
+            Action<ThingTargetDefinition> editColor, Func<ThingTargetDefinition, Color> getColor,
+            Action<string> editCategoryColor, Func<string, Color> getCategoryColor)
         {
-            _canvas = canvas;
             _font = font;
             _apply = apply;
             _cancel = cancel;
+            _editColor = editColor; _getColor = getColor;
+            _editCategoryColor = editCategoryColor; _getCategoryColor = getCategoryColor;
 
             _root = CreateRect("WhereIsThingWindowOverlay", canvas.transform);
             Stretch(_root.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
@@ -128,10 +143,10 @@ namespace WhereIsThing
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-180f, -8f), new Vector2(180f, 30f), false, true);
             _emptyText.color = new Color(0.72f, 0.72f, 0.68f, 1f);
 
-            CreateActionButton(panel.transform, "SelectAll", ThingUi.SelectVisible(), new Vector2(28f, 22f), new Vector2(170f, 40f), SelectVisible);
-            CreateActionButton(panel.transform, "Clear", ThingUi.ClearVisible(), new Vector2(208f, 22f), new Vector2(170f, 40f), ClearVisible);
+            _selectAll = CreateActionButton(panel.transform, "SelectAll", ThingUi.SelectVisible(), new Vector2(28f, 22f), new Vector2(170f, 40f), SelectVisible);
+            _clearVisible = CreateActionButton(panel.transform, "Clear", ThingUi.ClearVisible(), new Vector2(208f, 22f), new Vector2(170f, 40f), ClearVisible);
             CreateActionButton(panel.transform, "Close", ThingUi.Cancel(), new Vector2(-198f, 22f), new Vector2(170f, 40f), Close);
-            CreateActionButton(panel.transform, "Apply", ThingUi.Apply(), new Vector2(-28f, 22f), new Vector2(170f, 40f), Apply);
+            _applyButton = CreateActionButton(panel.transform, "Apply", ThingUi.Apply(), new Vector2(-28f, 22f), new Vector2(170f, 40f), Apply);
 
             _searchInput.onValueChanged.AddListener(delegate { RebuildRows(); });
             _root.SetActive(false);
@@ -160,7 +175,7 @@ namespace WhereIsThing
         }
 
         public void Open(IEnumerable<ThingTargetDefinition> catalog, IEnumerable<ushort> selected, IEnumerable<ThingLuggageType> selectedLuggageTypes,
-            IEnumerable<ThingSceneTargetType> selectedSceneTargetTypes, ThingNameLanguage language)
+            IEnumerable<ThingSceneTargetType> selectedSceneTargetTypes, ThingNameLanguage language, bool readOnly = false)
         {
             if (_font == null)
             {
@@ -172,6 +187,8 @@ namespace WhereIsThing
             _workingSelection = new HashSet<ushort>(selected ?? Enumerable.Empty<ushort>());
             _workingLuggageTypes = new HashSet<ThingLuggageType>(selectedLuggageTypes ?? Enumerable.Empty<ThingLuggageType>());
             _workingSceneTargetTypes = new HashSet<ThingSceneTargetType>(selectedSceneTargetTypes ?? Enumerable.Empty<ThingSceneTargetType>());
+            _readOnly = readOnly;
+            _selectAll.interactable = _clearVisible.interactable = _applyButton.interactable = !readOnly;
             _workingLanguage = language;
             _workingCategory = "All";
             _selectedOnly = false;
@@ -241,7 +258,7 @@ namespace WhereIsThing
 
         private void Apply()
         {
-            if (_apply != null)
+            if (!_readOnly && _apply != null)
             {
                 _apply(new HashSet<ushort>(_workingSelection), new HashSet<ThingLuggageType>(_workingLuggageTypes),
                     new HashSet<ThingSceneTargetType>(_workingSceneTargetTypes), _workingLanguage);
@@ -306,6 +323,7 @@ namespace WhereIsThing
 
         private void SelectVisible()
         {
+            if (_readOnly) return;
             foreach (ThingTargetDefinition definition in _visibleDefinitions)
             {
                 definition.SetSelected(_workingSelection, _workingLuggageTypes, _workingSceneTargetTypes, true);
@@ -315,6 +333,7 @@ namespace WhereIsThing
 
         private void ClearVisible()
         {
+            if (_readOnly) return;
             foreach (ThingTargetDefinition definition in _visibleDefinitions)
             {
                 definition.SetSelected(_workingSelection, _workingLuggageTypes, _workingSceneTargetTypes, false);
@@ -324,6 +343,8 @@ namespace WhereIsThing
 
         private void RebuildRows()
         {
+            _swatches.Clear();
+            _categorySwatches.Clear();
             if (!_isOpen || !_root.activeSelf)
             {
                 return;
@@ -381,15 +402,19 @@ namespace WhereIsThing
             Image headerImage = header.AddComponent<Image>();
             headerImage.color = new Color(0.2f, 0.19f, 0.15f, 0.9f);
             TextMeshProUGUI headerText = CreateText(header.transform, "Text", ThingCatalog.GetCategoryDisplay(category, _workingLanguage), 15f, TextAlignmentOptions.Left,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(12f, 0f), new Vector2(-8f, 0f), false, true);
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(44f, 0f), new Vector2(-8f, 0f), false, true);
             headerText.fontStyle = FontStyles.Bold;
-            if (category == "Luggage")
-            {
-                headerText.text += "   [" + ThingUi.AdvancedLuggage(_advancedLuggage) + "]";
-                Button expand = header.AddComponent<Button>();
-                expand.targetGraphic = headerImage;
-                expand.onClick.AddListener(delegate { _advancedLuggage = !_advancedLuggage; RebuildRows(); });
-            }
+            GameObject categorySwatch = CreateRect("CategoryColor", header.transform);
+            RectTransform categorySwatchRect = categorySwatch.GetComponent<RectTransform>();
+            categorySwatchRect.anchorMin = categorySwatchRect.anchorMax = new Vector2(0f, .5f);
+            categorySwatchRect.sizeDelta = new Vector2(25f, 20f);
+            categorySwatchRect.anchoredPosition = new Vector2(18f, 0f);
+            Image categoryChip = categorySwatch.AddComponent<Image>();
+            categoryChip.color = _getCategoryColor(category);
+            Button categoryButton = categorySwatch.AddComponent<Button>();
+            categoryButton.targetGraphic = categoryChip;
+            categoryButton.onClick.AddListener(() => _editCategoryColor(category));
+            _categorySwatches.Add(new KeyValuePair<string, Image>(category, categoryChip));
 
             GameObject gridObject = CreateRect("Grid", section.transform);
             LayoutElement gridLayoutElement = gridObject.AddComponent<LayoutElement>();
@@ -427,7 +452,7 @@ namespace WhereIsThing
             toggleRect.anchorMin = new Vector2(0f, 0.5f);
             toggleRect.anchorMax = new Vector2(0f, 0.5f);
             toggleRect.sizeDelta = new Vector2(24f, 24f);
-            toggleRect.anchoredPosition = new Vector2(18f, 0f);
+            toggleRect.anchoredPosition = new Vector2(54f, 0f);
             Image background = toggleObject.AddComponent<Image>();
             background.color = new Color(0.03f, 0.03f, 0.03f, 1f);
             GameObject checkObject = CreateRect("Checkmark", toggleObject.transform);
@@ -440,7 +465,7 @@ namespace WhereIsThing
             toggle.isOn = definition.IsSelected(_workingSelection, _workingLuggageTypes, _workingSceneTargetTypes);
             toggle.onValueChanged.AddListener(delegate(bool value)
             {
-                if (_isRebuilding)
+                if (_isRebuilding || _readOnly)
                 {
                     return;
                 }
@@ -455,13 +480,25 @@ namespace WhereIsThing
                 _countText.text = ThingUi.SelectedCount(CountSelected(), GetDisplayCatalog().Count());
             });
 
+            toggle.interactable = !_readOnly;
+            var swatch = CreateRect("TargetColor", cell.transform);
+            var swatchRect = (RectTransform)swatch.transform;
+            swatchRect.anchorMin = swatchRect.anchorMax = new Vector2(0f, .5f);
+            swatchRect.sizeDelta = new Vector2(25f,25f);
+            swatchRect.anchoredPosition = new Vector2(18f,0f);
+            var chip = swatch.AddComponent<Image>();
+            chip.color = _getColor(definition);
+            var colorButton = swatch.AddComponent<Button>();
+            colorButton.targetGraphic = chip;
+            colorButton.onClick.AddListener(() => _editColor(definition));
+            _swatches.Add(new KeyValuePair<ThingTargetDefinition, Image>(definition,chip));
             string label = definition.GetDisplayName(_workingLanguage) + definition.GetVariantSuffix(_workingLanguage);
             int selectedMembers = definition.SelectedLuggageCount(_workingLuggageTypes);
             if (definition.IsLuggageGroup && selectedMembers > 0 && selectedMembers < definition.LuggageMemberCount)
                 label += string.Format(ThingCatalog.UseChineseNames(_workingLanguage) ? "（已选 {0}/{1}）" : " ({0}/{1} selected)",
                     selectedMembers, definition.LuggageMemberCount);
             TextMeshProUGUI text = CreateText(cell.transform, "Name", label, 13f, TextAlignmentOptions.Left,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(52f, 4f), new Vector2(-8f, -4f), true, true);
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(88f, 4f), new Vector2(-8f, -4f), true, true);
             text.color = new Color(0.9f, 0.89f, 0.82f, 1f);
         }
 
@@ -472,10 +509,7 @@ namespace WhereIsThing
 
         private IEnumerable<ThingTargetDefinition> GetDisplayCatalog()
         {
-            foreach (ThingTargetDefinition definition in _catalog)
-                if (_advancedLuggage || !definition.IsLuggage || !ThingCatalog.IsOrdinaryLuggageType(definition.LuggageType))
-                    yield return definition;
-            if (!_advancedLuggage) yield return _ordinaryLuggage;
+            foreach (ThingTargetDefinition definition in _catalog) yield return definition;
         }
 
         private TMP_InputField CreateSearch(Transform parent)

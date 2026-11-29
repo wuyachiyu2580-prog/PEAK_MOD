@@ -26,7 +26,7 @@ namespace WhereIsThing
     {
         public const string PluginGuid = "com.wuyachiyu.WhereIsThing";
         public const string PluginName = "WhereIsThing";
-        public const string PluginVersion = "0.1.3";
+        public const string PluginVersion = "0.2.0";
         private const int PresetSchemaVersion = 6;
         private const int ShareProtocolVersion = 2;
         private const string ShareModePropertyKey = "WIT.ShareMode";
@@ -113,7 +113,7 @@ namespace WhereIsThing
         private const double ClassificationRetryBudgetMilliseconds = 0.25;
         private const float NetworkDiscoveryInterval = 0.5f;
         private const float FullValidationInterval = 5f;
-        private const int SceneDiscoveryStepCount = 20;
+        private const int CondorStep = 20, SceneDiscoveryStepCount = CondorStep + 1;
         private static readonly float[] ClassificationRetryDelays = { 0.05f, 0.15f, 0.30f, 0.50f, 1f, 2f };
 
         private sealed class NetworkObjectRecord
@@ -190,9 +190,16 @@ namespace WhereIsThing
         private void Awake()
         {
             _log = Logger;
-            _debugPhaseTiming=Config.Bind("Diagnostics","PhaseTiming",false,"Run one bounded diagnostic timing window, then automatically switch off. Nested phases must not be summed.");
+            BindPalette();
+            _debugPhaseTiming=Config.Bind("Diagnostics","PhaseTiming",false,"When scanning is active, record one timing window and then switch off. Start a scan with the scan key.");
+            _phaseTimingOnScan = Config.Bind("Diagnostics", "PhaseTimingOnScan", false,
+                "Start timing on each scan key press. Scanning again saves the current report and starts a new window.");
             _debugPhaseTimingSeconds=Config.Bind("Diagnostics","PhaseTimingSeconds",45,new ConfigDescription("Timing window duration, 30 to 60 seconds. P95 is a histogram upper bound; GC deltas are counts, not pause durations.",new AcceptableValueRange<int>(30,60)));
             _enabled = Config.Bind("General", "Enabled", true, "Enable WhereIsThing.");
+            _threatWarnings = Config.Bind("General", "ThreatWarnings", ThreatWarnings.DefaultEnabled,
+                new ConfigDescription("Show and sound an alert for selected condor dives and nearby mushroom zombies. Toggle in the preset picker.", null, "Hidden"));
+            _zombieWarningDistance = Config.Bind("General", "ZombieWarningDistance", ThreatWarnings.DefaultZombieWarningDistance,
+                new ConfigDescription("Mushroom zombie warning distance in metres. The alert clears when all zombies are more than 5 metres beyond this distance.", new AcceptableValueRange<int>(1, 200)));
             _scanKey = Config.Bind("General", "ScanKey", KeyCode.C, "Scan for selected items.");
             _windowKey = Config.Bind("General", "WindowKey", KeyCode.C, "Open the item selection window while holding Alt.");
             _scanMode = Config.Bind("General", "ScanMode", ThingScanMode.Persistent, "Persistent labels or labels that expire after a few seconds.");
@@ -251,31 +258,42 @@ namespace WhereIsThing
             {
                 _log.LogWarning("ModConfig localization patch skipped: " + ex.Message);
             }
+            InstallPickupTracking();
+            InstallHazardTracking();
+            InstallCondorTracking();
+            InstallSpikeTracking();
+            InstallWarningHooks();
             LocalizedText.OnLangugageChanged += OnGameLanguageChanged;
             CreateCanvas();
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded += OnHazardSceneUnloaded;
             PhotonNetwork.AddCallbackTarget(this);
             SubscribeToItemThrown();
-            _log.LogInfo(PluginName + " v" + PluginVersion + " loaded. Hold Alt and press " + _windowKey.Value + " to manage presets; press " + _scanKey.Value + " to scan.");
+            _log.LogInfo(PluginName + " " + typeof(WhereIsThingPlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion + " loaded. Hold Alt and press " + _windowKey.Value + " to manage presets; press " + _scanKey.Value + " to scan.");
         }
 
         private void Start()
         {
+            CacheLavaWarningSound();
             ScheduleModConfigRefresh();
         }
 
         private void Update()
         {
             TickPhaseTiming();
-            using(_phaseProfiler.Measure(0))
+            var updateTiming = _phaseProfiler.Measure(0);
+            try
             {
                 ObserveScanSettings();
                 UpdateRoomState();
                 UpdateLabelStyleIfChanged();
                 UpdatePhaseContext();
 
+                TickThreatWarnings();
+
                 bool menuInput = (_window != null && _window.IsOpen) || (_pickerWindow != null && _pickerWindow.IsOpen);
-                if (Input.GetKeyDown(_windowKey.Value) && IsAltHeld())
+                if (TickPaletteWindow()) { menuInput = true; }
+                else if (Input.GetKeyDown(_windowKey.Value) && IsAltHeld())
                 {
                     ToggleWindow();
                     menuInput = true;
@@ -299,7 +317,12 @@ namespace WhereIsThing
 
                 if (!menuInput && Input.GetKeyDown(_scanKey.Value) && !IsAltHeld())
                 {
-                    BeginScan();
+                    if (BeginScan() && _phaseTimingOnScan.Value)
+                    {
+                        updateTiming.Dispose();
+                        RestartScanTiming();
+                        updateTiming = _phaseProfiler.Measure(0);
+                    }
                 }
 
                 if (!_displayActive)
@@ -320,14 +343,20 @@ namespace WhereIsThing
                     _nextRefresh = Time.unscaledTime + NetworkDiscoveryInterval;
                 }
 
+                // Scene loads clear the label font before the next scheduled refresh can resolve it.
+                if (_canvas == null || _labelFont == null)
+                {
+                    UpdateSkyLabels(null);
+                    return;
+                }
+
                 _segmentFilter.Refresh();
                 if (_observedSegmentRevision != _segmentFilter.Revision || _observedMapScope != _mapScope.Value)
                 {
                     _observedSegmentRevision = _segmentFilter.Revision;
                     _observedMapScope = _mapScope.Value;
                     _nextRefresh = 0f;
-                    _nextSceneDiscovery = 0f;
-                    _sceneDiscoveryStep = 0;
+                    RestartSceneDiscovery();
                 }
                 UpdatePhaseContext();
                 ProcessPhotonDiscovery();
@@ -335,28 +364,51 @@ namespace WhereIsThing
 
                 using(_phaseProfiler.Measure(5))
                 {
+                    var timing = _phaseProfiler.Active ? _phaseProfiler.Projection : null;
+                    timing?.Begin(Time.frameCount, _labels.Count);
                     Camera camera = GetMainCamera();
+                    UpdateSkyLabels(camera);
+                    PumpPaletteChanges();
                     Vector3 cameraPosition = camera == null ? Vector3.zero : camera.transform.position;
                     float maxDistance = _maxDistance.Value;
+                    bool showOffscreen = _showOffscreen.Value;
+                    int width = Screen.width, height = Screen.height;
+                    Vector2 screenCenter = new Vector2(width * 0.5f, height * 0.5f);
+                    float edge = Mathf.Min(width, height) * 0.42f;
                     _labelUpdateBuffer.Clear();
                     _labelUpdateBuffer.AddRange(_labels.Values);
+                    timing?.SetupDone();
                     foreach (ThingLabel label in _labelUpdateBuffer)
                     {
-                        if (label.IsValid)
+                        bool valid = label.IsValid;
+                        timing?.ValidationDone();
+                        if (valid)
                         {
-                            if (!label.Update(camera, cameraPosition, maxDistance, _showOffscreen.Value)) RemoveLabel(label.Key);
+                            valid = label.Update(camera, cameraPosition, maxDistance, showOffscreen, screenCenter, edge, timing);
+                            timing?.DisplayDone();
                         }
-                        else
+                        if (!valid)
                         {
                             RemoveLabel(label.Key);
+                            timing?.RemovalDone();
                         }
                     }
+                    SeparateOverlappingSkyLabels();
+                    timing?.End();
                 }
+            }
+            finally
+            {
+                updateTiming.Dispose();
             }
         }
 
         private void LateUpdate()
         {
+            if (TfaSkyCompatibility.IsAvailable)
+            {
+                RefreshSkyLabelProjectionAfterGameUpdate();
+            }
             if (_window != null && _window.IsOpen)
             {
                 _window.MaintainCursor();
@@ -370,11 +422,19 @@ namespace WhereIsThing
         private void OnDestroy()
         {
             _phaseProfiler.Stop(Time.realtimeSinceStartup,ReportPhaseTiming,"shutdown");
+            ClosePaletteWindow();
+            if (_warningPlugin == this) _warningPlugin = null;
+            ResetThreatWarnings();
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnHazardSceneUnloaded;
+            if (_liveHazards == _hazards) _liveHazards = null;
+            if (_liveCondors == _condors) _liveCondors = null;
+            if (_liveSpikes == _spikes) _liveSpikes = null;
             LocalizedText.OnLangugageChanged -= OnGameLanguageChanged;
             ModConfigLocalization.Shutdown();
             PhotonNetwork.RemoveCallbackTarget(this);
             UnsubscribeFromItemThrown();
+            if (_awakePickupIndex == _scenePickups) _awakePickupIndex = null;
             if (_harmony != null)
             {
                 _harmony.UnpatchSelf();
@@ -423,6 +483,7 @@ namespace WhereIsThing
 
         private void OnGameLanguageChanged()
         {
+            DisposePaletteWindow();
             FontHelper.InvalidateCache();
             _font = FontHelper.GetChineseCapable();
             _window?.RefreshLanguage(_font);
@@ -439,8 +500,10 @@ namespace WhereIsThing
             return new ConfigEntryBase[]
             {
                 _debugPhaseTiming,
+                _phaseTimingOnScan,
                 _debugPhaseTimingSeconds,
                 _enabled,
+                _zombieWarningDistance,
                 _scanKey,
                 _windowKey,
                 _scanMode,
@@ -469,6 +532,9 @@ namespace WhereIsThing
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            DisposePaletteWindow();
+            ResetThreatWarnings();
+            CacheLavaWarningSound();
             _segmentFilter.Reset();
             if (_window != null)
             {
@@ -544,11 +610,11 @@ namespace WhereIsThing
             OpenPresetPicker();
         }
 
-        private void BeginScan()
+        private bool BeginScan()
         {
             if (!TryLoadCatalog())
             {
-                return;
+                return false;
             }
 
             RefreshEffectivePresetState(false, false);
@@ -556,14 +622,16 @@ namespace WhereIsThing
             {
                 _displayActive = false;
                 ClearLabels();
-                return;
+                return false;
             }
 
+            if (!_displayActive) RestartSceneDiscovery();
             _displayActive = true;
             _hideAt = _effectiveScanMode == ThingScanMode.Timed
                 ? Time.unscaledTime + Mathf.Max(0.5f, _effectiveDisplayDuration)
                 : float.PositiveInfinity;
             _nextRefresh = 0f;
+            return true;
         }
 
         private void RefreshLabels()
@@ -572,6 +640,7 @@ namespace WhereIsThing
             {
                 _segmentFilter.Refresh();
                 RefreshEffectivePresetState(false, false);
+                UpdatePhaseContext();
                 if (_canvas == null || (_selectedIds.Count == 0 && _selectedLuggageTypes.Count == 0 && _selectedSceneTargetTypes.Count == 0))
                 {
                     ClearLabels();
@@ -584,17 +653,15 @@ namespace WhereIsThing
                 }
 
                 StartPhotonDiscoveryCycle();
-                RefreshRegisteredTargets();
-                if (_sceneDiscoveryStep >= SceneDiscoveryStepCount && Time.unscaledTime >= _nextSceneDiscovery)
+                using (_phaseProfiler.Measure(RegisteredTargetsStage)) RefreshRegisteredTargets();
+                if (_sceneDiscoveryStep >= SceneDiscoveryStepCount && !_hazardPassActive &&
+                    Time.unscaledTime >= _nextSceneDiscovery)
                 {
-                    _sceneDiscoveryStep = 0;
-                    _nextSceneDiscovery = Time.unscaledTime + FullValidationInterval;
+                    RestartSceneDiscovery();
                 }
 
-                foreach (ThingLabel label in _labels.Values)
-                {
-                    label.RefreshContent();
-                }
+                using (_phaseProfiler.Measure(LabelTextStage))
+                    foreach (ThingLabel label in _labels.Values) label.RefreshContent();
             }
         }
 
@@ -753,8 +820,11 @@ namespace WhereIsThing
 
         private void RefreshMobLabels()
         {
-            if (!_selectedSceneTargetTypes.Contains(ThingSceneTargetType.Beetle) &&
-                !_selectedSceneTargetTypes.Contains(ThingSceneTargetType.Scorpion))
+            bool beetles = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.Beetle);
+            bool scorpions = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.Scorpion);
+            var beetleRow = _phaseProfiler.Coverage.Begin("Beetle", beetles);
+            var scorpionRow = _phaseProfiler.Coverage.Begin("Scorpion", scorpions);
+            if (!beetles && !scorpions)
             {
                 return;
             }
@@ -762,6 +832,8 @@ namespace WhereIsThing
             MobManager mobManager = MobManager.instance;
             if (mobManager == null || mobManager.mobs == null)
             {
+                if (beetleRow != null) { beetleRow.Unavailable++; beetleRow.Interrupt(); }
+                if (scorpionRow != null) { scorpionRow.Unavailable++; scorpionRow.Interrupt(); }
                 return;
             }
 
@@ -783,6 +855,8 @@ namespace WhereIsThing
                     continue;
                 }
 
+                var row = sceneTargetType == ThingSceneTargetType.Beetle ? beetleRow : scorpionRow;
+                if (row != null) row.Candidates++;
                 MobItem mobItem = mob.GetComponent<MobItem>();
                 if (mobItem != null && mobItem.itemState != ItemState.Ground)
                 {
@@ -791,14 +865,17 @@ namespace WhereIsThing
 
                 Mob captured = mob;
                 ThingSceneTargetType capturedType = sceneTargetType;
-                AddSceneLabel(capturedType, captured,
+                var outcome = AddSceneLabel(capturedType, captured,
                     delegate { return ThingCatalog.GetSceneTargetDisplayName(capturedType, _nameLanguage.Value); },
                     delegate
                     {
                         return captured != null && captured.gameObject.activeInHierarchy &&
                             _selectedSceneTargetTypes.Contains(capturedType);
                     });
+                row?.Match(outcome);
             }
+            beetleRow?.End();
+            scorpionRow?.End();
         }
 
         private bool ShouldPreferMobSceneLabel(Item item)
@@ -835,12 +912,17 @@ namespace WhereIsThing
         private void RefreshActiveSceneTargets<T>(ThingSceneTargetType sceneTargetType,
             Func<T, bool> additionalFilter = null) where T : Component
         {
+            var row = _phaseProfiler.Coverage.For(ScanCoverage.Name(sceneTargetType));
             if (!_selectedSceneTargetTypes.Contains(sceneTargetType))
             {
+                if (row != null) row.Skipped++;
                 return;
             }
 
-            foreach (T target in FindObjectsByType<T>(FindObjectsSortMode.None))
+            row?.Begin();
+            var targets = FindObjectsByType<T>(FindObjectsSortMode.None);
+            if (row != null) { row.Queries++; row.Candidates += targets.Length; }
+            foreach (T target in targets)
             {
                 if (target == null || !target.gameObject.activeInHierarchy || !IsWithinLabelRange(target.transform) ||
                     (additionalFilter != null && !additionalFilter(target)))
@@ -851,7 +933,7 @@ namespace WhereIsThing
                 T captured = target;
                 float nextFilterCheck = 0f;
                 bool matchesFilter = true;
-                AddSceneLabel(sceneTargetType, captured,
+                var outcome = AddSceneLabel(sceneTargetType, captured,
                     delegate { return ThingCatalog.GetSceneTargetDisplayName(sceneTargetType, _nameLanguage.Value); },
                     delegate
                     {
@@ -864,43 +946,34 @@ namespace WhereIsThing
                         }
                         return matchesFilter;
                     });
+                row?.Match(outcome);
             }
+            row?.End();
         }
 
-        private void AddSceneLabel(ThingSceneTargetType sceneTargetType, Component target,
+        private LabelOutcome AddSceneLabel(ThingSceneTargetType sceneTargetType, Component target,
             Func<string> titleProvider, Func<bool> isValid, Func<Vector3> positionProvider = null)
         {
             if (target == null || target.gameObject == null)
             {
-                return;
+                return LabelOutcome.Filtered;
             }
 
             string key = "scene:" + sceneTargetType + ":" + target.GetInstanceID();
-            AddLabel(key, target.transform, titleProvider, isValid, positionProvider);
+            return AddLabel(key, target.transform, titleProvider, isValid, positionProvider, colorId: SceneColorId(sceneTargetType));
         }
 
-        private void AddLabel(string key, Transform target, Func<string> titleProvider, Func<bool> isValid)
+        private LabelOutcome AddLabel(string key, Transform target, Func<string> titleProvider, Func<bool> isValid,
+            Func<Vector3> positionProvider = null, Func<string> ownerProvider = null, int colorId = -1)
         {
-            AddLabel(key, target, titleProvider, isValid, null);
-        }
+            if (_canvas == null || _labelFont == null) return LabelOutcome.Filtered;
+            if (_labels.ContainsKey(key)) return LabelOutcome.Reused;
+            if (!IsWithinLabelRange(target, positionProvider) || !IsWithinMapScope(target, positionProvider)) return LabelOutcome.Filtered;
 
-        private void AddLabel(string key, Transform target, Func<string> titleProvider, Func<bool> isValid,
-            Func<Vector3> positionProvider)
-        {
-            AddLabel(key, target, titleProvider, isValid, positionProvider, null);
-        }
-
-        private void AddLabel(string key, Transform target, Func<string> titleProvider, Func<bool> isValid,
-            Func<Vector3> positionProvider, Func<string> ownerProvider)
-        {
-            if (_labels.ContainsKey(key))
-            {
-                return;
-            }
-            if (!IsWithinLabelRange(target, positionProvider) || !IsWithinMapScope(target, positionProvider)) return;
-
-            float scopeCheckAt = 0f;
-            int scopeRevision = -1;
+            // The initial scope check just succeeded. Spread the first rechecks of a new batch
+            // over the usual quarter second, keeping segment and scope changes immediate.
+            float scopeCheckAt = Time.unscaledTime + (uint)key.GetHashCode() % 251 * 0.001f;
+            int scopeRevision = _segmentFilter.Revision;
             ThingMapScope previousScope = _mapScope.Value;
             bool withinScope = true;
             Func<bool> scopedValidity = delegate
@@ -915,8 +988,9 @@ namespace WhereIsThing
                 }
                 return withinScope;
             };
-            _labels.Add(key, new ThingLabel(key, _canvas.transform, target, titleProvider, scopedValidity,
-                positionProvider, ownerProvider, _labelFont, _labelTitleMaterial, _labelDetailMaterial, _fontSize.Value));
+            using (_phaseProfiler.Measure(CreateLabelStage))
+                CreateColoredLabel(key, target, titleProvider, scopedValidity, positionProvider, ownerProvider, colorId, false);
+            return LabelOutcome.Created;
         }
 
         private bool IsWithinLabelRange(Transform target, Func<Vector3> positionProvider = null)
@@ -1094,13 +1168,13 @@ namespace WhereIsThing
                 ThingLuggageType luggageType;
                 if (Enum.TryParse(value, true, out luggageType) && Enum.IsDefined(typeof(ThingLuggageType), luggageType))
                 {
-                    _selectedLuggageTypes.Add(luggageType);
+                    _selectedLuggageTypes.Add(ThingCatalog.NormalizeLuggageType(luggageType));
                 }
             }
 
             if (!hasConfiguredLuggageTypes && _selectedLuggage.Value)
             {
-                foreach (ThingLuggageType luggageType in Enum.GetValues(typeof(ThingLuggageType)))
+                foreach (ThingLuggageType luggageType in new[] { ThingLuggageType.RespawnChest, ThingLuggageType.Cursed, ThingLuggageType.Big, ThingLuggageType.Ordinary, ThingLuggageType.Explorer })
                 {
                     _selectedLuggageTypes.Add(luggageType);
                 }
@@ -1291,7 +1365,7 @@ namespace WhereIsThing
                 _locationScopes.Value, _scanMode.Value, _displayDuration.Value, _maxDistance.Value, _showOwnerNames.Value,
                 delegate(ThingPresetDefinition preset) { return ThingPresetFactory.BuildSummary(preset, _catalog, _nameLanguage.Value); },
                 allowEditing ? (Action<string>)SelectLocalPreset : SelectSharedPreset,
-                allowEditing ? (Action<string>)OpenSelectionEditor : null,
+                OpenSelectionEditor,
                 allowEditing ? (Action<string, string>)RenameLocalPreset : null,
                 allowEditing ? (Action<string>)TogglePresetPublished : null,
                 allowEditing ? (Action<string>)DeleteLocalPreset : null,
@@ -1301,7 +1375,7 @@ namespace WhereIsThing
                 CycleLocalScanMode,
                 AdjustLocalDisplayDuration,
                 SetShowOwnerNames,
-                SetMaxDistance, _mapScope.Value, SetMapScope);
+                SetMaxDistance, _mapScope.Value, SetMapScope, _threatWarnings.Value, SetThreatWarnings);
         }
 
         private void SetMapScope(ThingMapScope scope)
@@ -1340,24 +1414,20 @@ namespace WhereIsThing
 
         private void OpenSelectionEditor(string presetId)
         {
-            if (IsClientPresetRestricted()) return;
-            ThingPresetDefinition preset = GetEditableLocalPreset(presetId);
-            if (preset == null)
-            {
-                return;
-            }
-
-            _editingPresetId = preset.Id;
-            SaveLocalPresets();
+            bool readOnly = IsClientPresetRestricted();
+            ThingPresetDefinition preset = readOnly ? GetSharedPresetSource().FirstOrDefault(entry => entry.Id == presetId) : GetEditableLocalPreset(presetId);
+            if (preset == null) return;
+            _editingPresetId = readOnly ? string.Empty : preset.Id;
             if (_pickerWindow != null && _pickerWindow.IsOpen)
             {
                 _pickerWindow.Close();
             }
             if (_window == null)
             {
-                _window = new ThingSelectionWindow(_canvas, _font, ApplyWindowChanges, null);
+                _window = new ThingSelectionWindow(_canvas, _font, ApplyWindowChanges, null,
+                    EditTargetColor, TargetColor, EditCategoryColor, CategoryColor);
             }
-            _window.Open(_catalog, preset.SelectedItemIds, preset.SelectedLuggageTypes, preset.SelectedSceneTargetTypes, _nameLanguage.Value);
+            _window.Open(_catalog, preset.SelectedItemIds, preset.SelectedLuggageTypes, preset.SelectedSceneTargetTypes, _nameLanguage.Value, readOnly);
         }
 
         private void CreatePreset()
@@ -1514,7 +1584,7 @@ namespace WhereIsThing
 
             _showOwnerNames.Value = enabled;
             PersistConfig();
-            RefreshLabels();
+            if (_displayActive && _enabled.Value) RefreshLabels();
             RefreshPickerSettings();
         }
 
@@ -1528,11 +1598,8 @@ namespace WhereIsThing
 
             _maxDistance.Value = next;
             PersistConfig();
-            RefreshLabels();
-            if (_pickerWindow != null && _pickerWindow.IsOpen)
-            {
-                RefreshPickerSettings();
-            }
+            if (_displayActive && _enabled.Value) RefreshLabels();
+            RefreshPickerSettings();
         }
 
         private void PersistConfig()
@@ -1601,6 +1668,7 @@ namespace WhereIsThing
             ThingLabel label;
             if (_labels.TryGetValue(key, out label))
             {
+                ForgetLabelColor(label);
                 label.Dispose();
                 _labels.Remove(key);
             }
@@ -1608,6 +1676,7 @@ namespace WhereIsThing
 
         private void ClearLabels()
         {
+            ResetPaletteBatch();
             foreach (ThingLabel label in _labels.Values)
             {
                 label.Dispose();

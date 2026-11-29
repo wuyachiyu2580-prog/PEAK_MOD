@@ -1,0 +1,349 @@
+using System.Globalization;
+
+namespace WhereIsThing;
+
+internal static class ThingUi
+{
+	public static bool IsChinese
+	{
+		get
+		{
+			//IL_0000: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0007: Invalid comparison between Unknown and I4
+			//IL_0009: Unknown result type (might be due to invalid IL or missing references)
+			//IL_0010: Invalid comparison between Unknown and I4
+			if ((int)LocalizedText.CURRENT_LANGUAGE != 9)
+			{
+				return (int)LocalizedText.CURRENT_LANGUAGE == 10;
+			}
+			return true;
+		}
+	}
+
+	public static string Text(string english, string chinese)
+	{
+		if (!IsChinese)
+		{
+			return english;
+		}
+		return chinese;
+	}
+
+	public static string MapScopeLabel(ThingMapScope scope)
+	{
+		if (scope != ThingMapScope.CurrentSegment)
+		{
+			return Text("Map: Whole map", "地图范围：整张地图");
+		}
+		return Text("Map: Current segment + entry camp", "地图范围：当前关卡及入口营地");
+	}
+
+	public static string AdvancedLuggage(bool expanded)
+	{
+		if (!expanded)
+		{
+			return Text("Show region / loot filters", "展开地区／掉落池筛选");
+		}
+		return Text("Hide region / loot filters", "收起地区／掉落池筛选");
+	}
+
+	public static string PresetWindowTitle(bool allowEditing)
+	{
+		if (!allowEditing)
+		{
+			return Text("Shared Presets", "共享预设");
+		}
+		return Text("WhereIsThing Presets", "WhereIsThing 预设");
+	}
+
+	public static string PresetWindowSubtitle(bool allowEditing, bool usingFallbackPresets)
+	{
+		if (allowEditing)
+		{
+			return Text("Enable multiple presets to combine their targets. Keep at least one enabled.", "可启用多个预设合并目标，至少保留一个启用。");
+		}
+		if (usingFallbackPresets)
+		{
+			return Text("Host is not sharing presets. Using fallback presets.", "房主未共享预设，当前使用保底预设。");
+		}
+		return Text("Choose one preset for your own scan settings.", "为你自己的扫描设置选择一个预设。");
+	}
+
+	public static string SelectionWindowTitle()
+	{
+		return Text("Preset Targets", "预设目标");
+	}
+
+	public static string SelectionWindowSubtitle()
+	{
+		return Text("Choose which items and targets belong to this preset.", "选择哪些物品和目标属于这个预设。");
+	}
+
+	public static string SearchPlaceholder()
+	{
+		return Text("Search", "搜索");
+	}
+
+	public static string SelectedOnly()
+	{
+		return Text("Selected only", "仅显示已选");
+	}
+
+	public static string SelectVisible()
+	{
+		return Text("Select visible", "全选当前");
+	}
+
+	public static string ClearVisible()
+	{
+		return Text("Clear visible", "清除当前");
+	}
+
+	public static string Cancel()
+	{
+		return Text("Cancel", "取消");
+	}
+
+	public static string Apply()
+	{
+		return Text("Apply", "应用");
+	}
+
+	public static string Close()
+	{
+		return Text("Close", "关闭");
+	}
+
+	public static string LanguageLabel(ThingNameLanguage language)
+	{
+		return Text("Language: ", "语言：") + GetLanguageDisplay(language);
+	}
+
+	public static string CategoryLabel(string category, ThingNameLanguage language)
+	{
+		return (ThingCatalog.UseChineseNames(language) ? "分类：" : "Category: ") + ThingCatalog.GetCategoryDisplay(category, language);
+	}
+
+	public static string SelectedCount(int selectedCount, int totalCount)
+	{
+		if (!IsChinese)
+		{
+			return string.Format(CultureInfo.InvariantCulture, "{0} selected / {1}", selectedCount, totalCount);
+		}
+		return string.Format(CultureInfo.InvariantCulture, "已选 {0} / {1}", selectedCount, totalCount);
+	}
+
+	public static string NoMatchingTargets()
+	{
+		return Text("No matching targets", "没有匹配目标");
+	}
+
+	public static string ShareModeLabel(ThingPresetShareMode shareMode)
+	{
+		return shareMode switch
+		{
+			ThingPresetShareMode.BuiltInOnly => Text("Share: Built-in only", "共享：仅默认预设"), 
+			ThingPresetShareMode.PublishedPresets => Text("Share: Published presets", "共享：已发布预设"), 
+			_ => Text("Share: Off", "共享：关闭"), 
+		};
+	}
+
+	public static string NewPreset()
+	{
+		return Text("New preset", "新增预设");
+	}
+
+	public static string Edit()
+	{
+		return Text("Edit", "编辑");
+	}
+
+	public static string Rename()
+	{
+		return Text("Rename", "重命名");
+	}
+
+	public static string RenamePresetTitle()
+	{
+		return Text("Rename custom preset", "重命名自定义预设");
+	}
+
+	public static string PresetNamePlaceholder()
+	{
+		return Text("Preset name", "预设名称");
+	}
+
+	public static string Save()
+	{
+		return Text("Save", "保存");
+	}
+
+	public static string PresetNameRequired()
+	{
+		return Text("Enter a preset name.", "请输入预设名称。");
+	}
+
+	public static string Hide()
+	{
+		return Text("Hide", "隐藏");
+	}
+
+	public static string Publish()
+	{
+		return Text("Publish", "公开");
+	}
+
+	public static string Delete()
+	{
+		return Text("Delete", "删除");
+	}
+
+	public static string Use(bool active)
+	{
+		if (!active)
+		{
+			return Text("Use", "使用");
+		}
+		return Text("Using", "使用中");
+	}
+
+	public static string Enable(bool active)
+	{
+		if (!active)
+		{
+			return Text("Enable", "启用");
+		}
+		return Text("Disable", "停用");
+	}
+
+	public static string LocalScanSettings()
+	{
+		return Text("Your scan settings", "你的扫描设置");
+	}
+
+	public static string ScanModeLabel(ThingScanMode scanMode, float durationSeconds)
+	{
+		if (scanMode == ThingScanMode.Persistent)
+		{
+			return Text("Mode: Persistent", "模式：常驻");
+		}
+		if (!IsChinese)
+		{
+			return string.Format(CultureInfo.InvariantCulture, "Mode: Timed {0:0}s", durationSeconds);
+		}
+		return string.Format(CultureInfo.InvariantCulture, "模式：定时 {0:0}s", durationSeconds);
+	}
+
+	public static string MaxDistanceLabel(float distance)
+	{
+		if (!(distance <= 0f))
+		{
+			return string.Format(CultureInfo.InvariantCulture, Text("Max distance: {0:0}m", "最大距离：{0:0}米"), distance);
+		}
+		return Text("Max distance: unlimited", "最大距离：不限");
+	}
+
+	public static string PlayerNames()
+	{
+		return Text("Player names", "玩家名");
+	}
+
+	public static string ThreatWarnings()
+	{
+		return Text("Threat warnings", "危险预警");
+	}
+
+	public static string Ground()
+	{
+		return Text("Ground", "地面");
+	}
+
+	public static string Held()
+	{
+		return Text("Held", "手持");
+	}
+
+	public static string Backpack()
+	{
+		return Text("Backpack", "背包");
+	}
+
+	public static string Statue()
+	{
+		return Text("Statue", "雕像");
+	}
+
+	public static string TimeMinus()
+	{
+		return "-";
+	}
+
+	public static string TimePlus()
+	{
+		return "+";
+	}
+
+	public static string EmptyPresets()
+	{
+		return Text("No presets", "暂无预设");
+	}
+
+	public static string NoTargets()
+	{
+		return Text("No targets", "暂无目标");
+	}
+
+	public static string PublishedTag()
+	{
+		return Text("Published", "已公开");
+	}
+
+	public static string BuiltInTag()
+	{
+		return Text("Built-in", "保底");
+	}
+
+	public static string CustomPresetName(int index)
+	{
+		if (!IsChinese)
+		{
+			return "Custom Preset " + index;
+		}
+		return "自定义预设 " + index;
+	}
+
+	public static string MigratedPresetName()
+	{
+		return Text("Migrated", "旧配置导入");
+	}
+
+	public static string AchievementPresetName()
+	{
+		return Text("Achievement", "成就探索");
+	}
+
+	public static string SurvivalPresetName()
+	{
+		return Text("Survival Medical", "生存急救");
+	}
+
+	public static string AscentEightPresetName()
+	{
+		return Text("Ascent 8", "天阶 8");
+	}
+
+	public static string PlayerPlacedPresetName()
+	{
+		return Text("Player Placed", "玩家放置");
+	}
+
+	public static string GetLanguageDisplay(ThingNameLanguage language)
+	{
+		return language switch
+		{
+			ThingNameLanguage.English => "English", 
+			ThingNameLanguage.SimplifiedChinese => "简体中文", 
+			_ => Text("Follow Game", "跟随游戏"), 
+		};
+	}
+}

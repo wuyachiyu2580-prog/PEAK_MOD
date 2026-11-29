@@ -1,0 +1,35 @@
+namespace WhereIsThing;
+
+internal enum ThingSceneTargetType
+{
+	MushroomZombie,
+	Beetle,
+	Scorpion,
+	Spider,
+	BeeSwarm,
+	Scoutmaster,
+	TumbleWeed,
+	GhostBall,
+	SpikeTrap,
+	Antlion,
+	VenusFlyTrap,
+	Tornado,
+	NapberryHypnoOrb,
+	ArrowShooter,
+	MovingSawBlade,
+	SpikeRoller,
+	SwingingAxe,
+	GloomBellTower,
+	SlipperyJellyfish,
+	Urch,
+	SporeCloud,
+	ExplodingMushroom,
+	Geyser,
+	TrapChest,
+	CheckpointFlagPlaced,
+	BounceShroomPlaced,
+	RopePlaced,
+	PitonPlaced,
+	MagicBeanVine,
+	Condor
+}

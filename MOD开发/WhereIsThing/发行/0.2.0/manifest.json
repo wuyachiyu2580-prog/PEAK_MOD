@@ -1,0 +1,9 @@
+{
+  "name": "WhereIsThing",
+  "version_number": "0.2.0",
+  "website_url": "",
+  "description": "Locate items and hazards in PEAK with scan presets, optional local client presets, and alerts for diving condors and nearby mushroom zombies.",
+  "dependencies": [
+    "BepInEx-BepInExPack_PEAK-5.4.2403"
+  ]
+}

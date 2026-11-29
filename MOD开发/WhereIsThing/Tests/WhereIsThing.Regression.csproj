@@ -10,6 +10,15 @@
     <Compile Include="PresetAndTraitTests.cs" />
     <Compile Include="NapberryTests.cs" />
     <Compile Include="GameStubs.cs" />
+    <Compile Include="../WhereIsThing/LabelPalette.cs" />
+    <Compile Include="../WhereIsThing/SkyDirectionProjection.cs" />
+    <Compile Include="../WhereIsThing/SkyLabelLayout.cs" />
+    <Compile Include="PaletteTests.cs" />
+    <Compile Include="../WhereIsThing/SceneComponentIndex.cs" />
+    <Compile Include="../WhereIsThing/Helpers/ScanCoverage.cs" />
+    <Compile Include="../WhereIsThing/Helpers/BoundedPhaseProfiler.cs" />
+    <Compile Include="../WhereIsThing/Helpers/PhotonBatchProfiler.cs" />
+    <Compile Include="../WhereIsThing/Helpers/ProjectionProfiler.cs" />
     <Compile Include="../WhereIsThing/ThingTypes.cs" Link="Production/ThingTypes.cs" />
     <Compile Include="../WhereIsThing/ThingNapberry.cs" Link="Production/ThingNapberry.cs" />
     <Compile Include="../WhereIsThing/WhereIsThingPlugin.Napberry.cs" Link="Production/Napberry.cs" />

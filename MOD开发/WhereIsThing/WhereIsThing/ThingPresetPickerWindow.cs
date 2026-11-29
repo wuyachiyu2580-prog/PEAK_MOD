@@ -12,9 +12,9 @@ namespace WhereIsThing
     {
         private const float MaxDistanceStep = 20f;
         private const float MaxDistanceMaximum = 500f;
-        private readonly Canvas _canvas;
         private TMP_FontAsset _font;
         private readonly GameObject _root;
+        internal CanvasGroup InputGroup => _root.GetComponent<CanvasGroup>() ?? _root.AddComponent<CanvasGroup>();
         private readonly GameObject _cursorWindowObject;
         private readonly MenuWindow _cursorWindow;
         private readonly RectTransform _panelRect;
@@ -30,6 +30,8 @@ namespace WhereIsThing
         private readonly Button _durationMinusButton;
         private readonly Button _durationPlusButton;
         private readonly Toggle _ownerNamesToggle;
+        private readonly Toggle _threatWarningsToggle;
+        private Action<bool> _setThreatWarnings;
         private readonly Slider _maxDistanceSlider;
         private readonly TextMeshProUGUI _maxDistanceText;
         private readonly TextMeshProUGUI _mapScopeText;
@@ -71,7 +73,6 @@ namespace WhereIsThing
 
         public ThingPresetPickerWindow(Canvas canvas, TMP_FontAsset font)
         {
-            _canvas = canvas;
             _font = font;
 
             _root = CreateRect("WhereIsThingPresetPickerOverlay", canvas.transform);
@@ -183,10 +184,23 @@ namespace WhereIsThing
                     _setMapScope?.Invoke(_mapScope == ThingMapScope.CurrentSegment ? ThingMapScope.WholeMap : ThingMapScope.CurrentSegment);
                 });
             RectTransform mapScopeRect = _mapScopeText.transform.parent.GetComponent<RectTransform>();
-            mapScopeRect.anchorMin = mapScopeRect.anchorMax = new Vector2(0f, 0f);
-            mapScopeRect.anchoredPosition = new Vector2(177f, 149f);
+            SetOptionsColumn(mapScopeRect, 0f, 0.40f, 22f);
+
+            GameObject alertRow = CreateRect("ThreatWarningRow", panel.transform);
+            RectTransform alertRect = alertRow.GetComponent<RectTransform>();
+            SetOptionsColumn(alertRect, 0.40f, 0.62f, 4f);
+            _threatWarningsToggle = CreateInlineBoolToggle(alertRow.transform, "ThreatWarnings", ThingUi.ThreatWarnings(),
+                0f, 1f, value => _setThreatWarnings?.Invoke(value));
 
             _root.SetActive(false);
+        }
+
+        private static void SetOptionsColumn(RectTransform row, float left, float right, float inset)
+        {
+            row.anchorMin = new Vector2(left, 0f);
+            row.anchorMax = new Vector2(right, 0f);
+            row.offsetMin = new Vector2(inset, 132f);
+            row.offsetMax = new Vector2(right == 1f ? -22f : -4f, 166f);
         }
 
         public bool IsOpen { get { return _isOpen; } }
@@ -201,6 +215,7 @@ namespace WhereIsThing
                 if (parent == "New") text.text = ThingUi.NewPreset();
                 else if (parent == "Close") text.text = ThingUi.Close();
                 else if (parent == "OwnerNames" && text.name == "Label") text.text = ThingUi.PlayerNames();
+                else if (parent == "ThreatWarnings" && text.name == "Label") text.text = ThingUi.ThreatWarnings();
                 else if (parent == "Cancel") text.text = ThingUi.Cancel();
                 else if (parent == "Save") text.text = ThingUi.Save();
                 else if (parent == "NameInput" && text.name == "Placeholder") text.text = ThingUi.PresetNamePlaceholder();
@@ -226,7 +241,7 @@ namespace WhereIsThing
             Action<ThingPresetShareMode> setShareMode,
             Action<ThingLocationScope, bool> setScope, Action cycleScanMode, Action<int> adjustDisplayDuration,
             Action<bool> setShowOwnerNames, Action<float> setMaxDistance,
-            ThingMapScope mapScope, Action<ThingMapScope> setMapScope)
+            ThingMapScope mapScope, Action<ThingMapScope> setMapScope, bool threatWarnings, Action<bool> setThreatWarnings)
         {
             _presets.Clear();
             _presets.AddRange((presets ?? Enumerable.Empty<ThingPresetDefinition>()).Where(preset => preset != null).Select(preset => preset.Clone()).ToList());
@@ -255,6 +270,8 @@ namespace WhereIsThing
             _setMaxDistance = setMaxDistance;
             _mapScope = mapScope;
             _setMapScope = setMapScope;
+            _setThreatWarnings = setThreatWarnings;
+            _threatWarningsToggle.SetIsOnWithoutNotify(threatWarnings);
             if (!_isOpen)
             {
                 _previousCursorVisible = Cursor.visible;
@@ -346,7 +363,7 @@ namespace WhereIsThing
         }
 
         public void RefreshSettings(ThingLocationScope scopes, ThingScanMode scanMode, float duration,
-            float maxDistance, bool showOwnerNames, ThingMapScope mapScope)
+            float maxDistance, bool showOwnerNames, ThingMapScope mapScope, bool threatWarnings)
         {
             _scopes = scopes;
             _scanMode = scanMode;
@@ -354,6 +371,7 @@ namespace WhereIsThing
             _maxDistance = Mathf.Round(Mathf.Clamp(maxDistance, 0f, MaxDistanceMaximum) / MaxDistanceStep) * MaxDistanceStep;
             _showOwnerNames = showOwnerNames;
             _mapScope = mapScope;
+            _threatWarningsToggle.SetIsOnWithoutNotify(threatWarnings);
             RebuildSettings();
         }
 
@@ -390,8 +408,8 @@ namespace WhereIsThing
             Image background = row.AddComponent<Image>();
             background.color = active ? new Color(0.22f, 0.22f, 0.16f, 1f) : new Color(0.12f, 0.12f, 0.1f, 1f);
 
-            int actionCount = 1 + (_allowEditing ? 1 : 0) + (_allowEditing && !builtIn ? 3 : 0);
-            float actionWidth = 80f + (_allowEditing ? 60f : 0f) + (_allowEditing && !builtIn ? 188f : 0f) +
+            int actionCount = 2 + (_allowEditing && !builtIn ? 3 : 0);
+            float actionWidth = 140f + (_allowEditing && !builtIn ? 188f : 0f) +
                 Mathf.Max(0, actionCount - 1) * 4f;
 
             GameObject info = CreateRect("Info", row.transform);
@@ -427,9 +445,8 @@ namespace WhereIsThing
                 }
             });
 
-            if (_allowEditing)
             {
-                CreateLayoutButton(actions.transform, "Edit", ThingUi.Edit(), 60f, delegate
+                CreateLayoutButton(actions.transform, "Edit", _allowEditing ? ThingUi.Edit() : (ThingUi.IsChinese ? "查看" : "View"), 60f, delegate
                 {
                     if (_editPreset != null)
                     {
@@ -437,7 +454,7 @@ namespace WhereIsThing
                     }
                 });
 
-                if (!builtIn)
+                if (_allowEditing && !builtIn)
                 {
                     CreateLayoutButton(actions.transform, "Rename", ThingUi.Rename(), 68f,
                         delegate { OpenRenameDialog(preset); });

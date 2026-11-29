@@ -1,5 +1,9 @@
 # WhySoLaggy Recent
 
+## 2026-11-21　两次多人会话对照
+
+2.0.a 使用 11 月 20 日的诊断构建比对 WhereIsThing 两版。下午会话见到网络超时和秒级 RTT；晚间前台关卡 RTT 最高 136 ms。会话 ID、捕获丢失和插件耗时见[联合实测记录](../../PLAYTEST_WhereIsThing_WhySoLaggy_2026-11-21.md)。
+
 ## 2026-11-18 已部署 2.0.a，等待实机验证
 
 按用户“先装到2.0.a的目录里”要求，21:00（Asia/Shanghai）已安装WhySoLaggy 1.0.5-dev.20261117.playtest及WhereIsThing 0.1.3-dev.20261117.playtest的DLL/PDB到2.0.a/BepInEx/plugins根目录。部署前确认PEAK未运行；递归检查每文件仅一份，4项安装哈希匹配已验证产物，2份cfg哈希保持不变。旧版及配置备份在.build/deploy-playtest-20261118-210002/，部署清单deployment.json。未启动游戏、未做新实机、未修改历史发行。此条覆盖下方“未部署”历史状态。

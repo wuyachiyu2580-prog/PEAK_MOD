@@ -208,11 +208,6 @@ namespace WhereIsThing
                 : string.Format(CultureInfo.InvariantCulture, "Mode: Timed {0:0}s", durationSeconds);
         }
 
-        public static string ScopeTitle()
-        {
-            return Text("Locations", "显示范围");
-        }
-
         public static string MaxDistanceLabel(float distance)
         {
             return distance <= 0f
@@ -224,6 +219,8 @@ namespace WhereIsThing
         {
             return Text("Player names", "玩家名");
         }
+
+        public static string ThreatWarnings() => Text("Threat warnings", "危险预警");
 
         public static string Ground()
         {
@@ -238,11 +235,6 @@ namespace WhereIsThing
         public static string Backpack()
         {
             return Text("Backpack", "背包");
-        }
-
-        public static string Luggage()
-        {
-            return Text("Luggage", "行李箱");
         }
 
         public static string Statue()

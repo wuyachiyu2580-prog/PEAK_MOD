@@ -122,7 +122,7 @@ namespace WhereIsThing
                     ThingLuggageType luggageType;
                     if (Enum.TryParse(token, true, out luggageType) && Enum.IsDefined(typeof(ThingLuggageType), luggageType))
                     {
-                        preset.SelectedLuggageTypes.Add(luggageType);
+                        preset.SelectedLuggageTypes.Add(ThingCatalog.NormalizeLuggageType(luggageType));
                     }
                 }
 

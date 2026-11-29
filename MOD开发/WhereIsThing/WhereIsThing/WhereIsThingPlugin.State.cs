@@ -18,6 +18,8 @@ namespace WhereIsThing
         private bool _hasSubmittedShare;
         private float _nextCatalogAttempt;
         private bool _selectionDirty = true;
+        private readonly HashSet<ushort> _nextItemSelection = new HashSet<ushort>();
+        private readonly HashSet<ThingSceneTargetType> _nextSceneSelection = new HashSet<ThingSceneTargetType>();
         private int _diagnosticSelectionGeneration;
         private bool _selectionWasRestricted;
         private bool _selectionUsedShared;
@@ -70,7 +72,7 @@ namespace WhereIsThing
         {
             if (_pickerWindow != null && _pickerWindow.IsOpen)
                 _pickerWindow.RefreshSettings(_locationScopes.Value, _scanMode.Value, _displayDuration.Value,
-                    _maxDistance.Value, _showOwnerNames.Value, _mapScope.Value);
+                    _maxDistance.Value, _showOwnerNames.Value, _mapScope.Value, _threatWarnings.Value);
         }
 
         private void PublishShareStateIfNeeded()
@@ -147,6 +149,7 @@ namespace WhereIsThing
             bool roomChanged = !ReferenceEquals(room, _observedRoom);
             if (roomChanged)
             {
+                ResetThreatWarnings();
                 _observedRoom = room;
                 _hasSubmittedShare = false;
                 _lastSubmittedRoom = null;
@@ -409,15 +412,27 @@ namespace WhereIsThing
         {
             bool restricted = IsClientPresetRestricted();
             bool sharedUsable = restricted && HasUsableSessionPresets();
-            if (_selectionDirty || restricted != _selectionWasRestricted || sharedUsable != _selectionUsedShared)
+            bool rebuildSelection = _selectionDirty || restricted != _selectionWasRestricted || sharedUsable != _selectionUsedShared;
+            var previousScopes = _effectiveScopes;
+            bool sceneSelectionChanged = false;
+            if (rebuildSelection)
             {
-                IEnumerable<ThingPresetDefinition> active = IsClientPresetRestricted()
+                IEnumerable<ThingPresetDefinition> active = restricted
                     ? new[] { GetCurrentEffectivePreset() }
                     : _localPresets.Where(preset => _activeLocalPresetIds.Contains(preset.Id));
-                _labelPlacedFromItemSelection = ThingPresetSelection.Combine(active, _selectedIds,
-                    _selectedLuggageTypes, _selectedSceneTargetTypes);
-                NormalizePickupSelection(_selectedIds);
-                ThingNapberry.ExpandSelection(_catalog, _selectedIds, _selectedSceneTargetTypes);
+                _labelPlacedFromItemSelection = ThingPresetSelection.Combine(active, _nextItemSelection,
+                    _selectedLuggageTypes, _nextSceneSelection);
+                NormalizePickupSelection(_nextItemSelection);
+                ThingNapberry.ExpandSelection(_catalog, _nextItemSelection, _nextSceneSelection);
+                if (!_selectedIds.SetEquals(_nextItemSelection) || !_selectedSceneTargetTypes.SetEquals(_nextSceneSelection))
+                {
+                    _selectedIds.Clear();
+                    _selectedIds.UnionWith(_nextItemSelection);
+                    _selectedSceneTargetTypes.Clear();
+                    _selectedSceneTargetTypes.UnionWith(_nextSceneSelection);
+                    sceneSelectionChanged = true;
+                }
+                SetWarningSelection(ThreatWarnings.FromSelection(_selectedSceneTargetTypes));
                 _selectionDirty = false;
                 _diagnosticSelectionGeneration++;
                 _selectionWasRestricted = restricted;
@@ -433,6 +448,7 @@ namespace WhereIsThing
                 _effectiveScopes |= ThingLocationScope.Luggage;
             }
 
+            if (_displayActive && (sceneSelectionChanged || previousScopes != _effectiveScopes)) RestartSceneDiscovery();
             if (refreshLabels && _displayActive)
             {
                 if (restartTimer)

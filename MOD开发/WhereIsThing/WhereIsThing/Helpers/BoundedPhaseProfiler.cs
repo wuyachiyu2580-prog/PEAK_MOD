@@ -45,12 +45,36 @@ namespace WhereIsThing
         private readonly int updateStage, statueStage, cleanupStage, projectionStage;
         private DiscoveryFrame currentFrame;
         private int discoveryFrameCount, omittedDiscoveryFrames;
+        private int paletteFrames, paletteChanges, paletteCompleted, paletteMaxFrames;
+        internal void BeginPaletteChange()
+        {
+            if (!Active) return;
+            paletteChanges++;
+            paletteFrames = 0;
+        }
+        internal void RecordPaletteFrame(bool completed)
+        {
+            if (!Active) return;
+            paletteFrames++;
+            if (!completed) return;
+            paletteCompleted++;
+            paletteMaxFrames = Math.Max(paletteMaxFrames, paletteFrames);
+            paletteFrames = 0;
+        }
         private readonly int[] gc;
         private int thread,generation;
         private double started,deadline;
         private bool armed;
         internal bool Active {get;private set;}
-        internal Context Current;
+        internal readonly ScanCoverage Coverage = new ScanCoverage();
+        internal readonly PhotonBatchProfiler Photon = new PhotonBatchProfiler();
+        internal readonly ProjectionProfiler Projection = new ProjectionProfiler();
+        private Context current;
+        internal Context Current
+        {
+            get => current;
+            set { current = value; Coverage.SetContext(value.Scene, value.Selection); }
+        }
         internal string LastReport {get;private set;}="";
         internal static string SaveReport(string directory, string report)
         {
@@ -70,21 +94,36 @@ namespace WhereIsThing
             projectionStage = Array.IndexOf(names, "LabelProjection");
         }
         internal Scope Measure(int stage)=>Active&&Thread.CurrentThread.ManagedThreadId==thread?new Scope(this,stage):default;
-        internal bool Tick(bool requested,double seconds,double now,Action<string> output)
+        internal bool Tick(bool requested,double seconds,double now,Action<string> output,bool scanActive=true)
         {
             if(!requested){armed=false;if(Active)Stop(now,output,"disabled");return false;}
             if(!armed)
             {
-                armed=true;Active=true;thread=Thread.CurrentThread.ManagedThreadId;generation++;
-                currentFrame = default;
-                discoveryFrameCount = omittedDiscoveryFrames = 0;
-                started=now;deadline=now+Math.Max(30,Math.Min(60,double.IsNaN(seconds)?45:seconds));
-                Array.Clear(counts,0,counts.Length);Array.Clear(histogram,0,histogram.Length);
-                Array.Clear(total,0,total.Length);Array.Clear(maximum,0,maximum.Length);Array.Clear(peak,0,peak.Length);
-                for(int i=0;i<gc.Length;i++)gc[i]=GC.CollectionCount(i);
+                if (!scanActive) return false;
+                StartWindow(seconds, now);
             }
             if(now<deadline)return false;
             Stop(now,output,"timeout");return true;
+        }
+        internal void StartWindow(double seconds, double now)
+        {
+            armed = Active = true;
+            Coverage.Start();
+            Photon.ResetWindow();
+            Projection.ResetWindow();
+            thread = Thread.CurrentThread.ManagedThreadId;
+            generation++;
+            currentFrame = default;
+            discoveryFrameCount = omittedDiscoveryFrames = 0;
+            paletteFrames = paletteChanges = paletteCompleted = paletteMaxFrames = 0;
+            started = now;
+            deadline = now + Math.Max(30, Math.Min(60, double.IsNaN(seconds) ? 45 : seconds));
+            Array.Clear(counts, 0, counts.Length);
+            Array.Clear(histogram, 0, histogram.Length);
+            Array.Clear(total, 0, total.Length);
+            Array.Clear(maximum, 0, maximum.Length);
+            Array.Clear(peak, 0, peak.Length);
+            for (int i = 0; i < gc.Length; i++) gc[i] = GC.CollectionCount(i);
         }
         internal void Observe(int stage,double milliseconds)
         {
@@ -146,6 +185,12 @@ namespace WhereIsThing
                     frame.Context, frame.ScannedStatues, frame.RanCleanup, frame.UpdateMs, frame.StatueMs, frame.CleanupMs, frame.ProjectionMs);
             }
             report.AppendLine().Append("omittedDiscoveryFrames=").Append(omittedDiscoveryFrames);
+            if (paletteChanges != 0 || paletteCompleted != 0 || paletteFrames != 0)
+                report.AppendLine().Append("LabelRecolor changes=").Append(paletteChanges).Append(" completed=").Append(paletteCompleted)
+                    .Append(" maxCompletedBatchFrames=").Append(paletteMaxFrames).Append(" unfinishedBatchFrames=").Append(paletteFrames);
+            Coverage.Finish(report);
+            Photon.AppendReport(report);
+            Projection.AppendReport(report);
             LastReport=report.ToString();output?.Invoke(LastReport);
         }
     }

@@ -10,8 +10,25 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../GameStubs.cs" />
+    <Compile Include="../../WhereIsThing/SceneComponentIndex.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/ScanCoverage.cs" />
     <Compile Include="GameRuntimeStubs.cs" />
+    <Compile Include="ThreatWarningTests.cs" />
+    <Compile Include="../../WhereIsThing/LabelPalette.cs" />
+    <Compile Include="../../WhereIsThing/SkyDirectionProjection.cs" />
+    <Compile Include="../../WhereIsThing/SkyLabelLayout.cs" />
+    <Compile Include="../../WhereIsThing/TfaSkyCompatibility.cs" />
+    <Compile Include="SkyPaletteTests.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/ThreatWarnings.cs" />
+    <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Hazards.cs" />
+    <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Spores.cs" />
+    <Compile Include="SporeScanTests.cs" />
+    <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Condor.cs" />
+    <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Spikes.cs" />
+    <Compile Include="SpikeScanTests.cs" />
     <Compile Include="../../WhereIsThing/Helpers/BoundedPhaseProfiler.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/PhotonBatchProfiler.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/ProjectionProfiler.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="$(IntermediateOutputPath)ProductionFragments.cs" />
     <Compile Include="../../WhereIsThing/WhereIsThingPlugin.State.cs" />

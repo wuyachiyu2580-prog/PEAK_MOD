@@ -7,23 +7,33 @@ namespace WhereIsThing
 {
     public sealed partial class WhereIsThingPlugin
     {
+        private const int RunSettingsStep = 17;
+
         private void RefreshRegisteredTargets()
         {
-            if (_selectedLuggageTypes.Count > 0 || _selectedSceneTargetTypes.Contains(ThingSceneTargetType.TrapChest))
+            bool scanLuggage = _selectedLuggageTypes.Count > 0 || _selectedSceneTargetTypes.Contains(ThingSceneTargetType.TrapChest);
+            var luggageRow = _phaseProfiler.Coverage.Begin("LuggageRegistry", scanLuggage);
+            if (scanLuggage)
             {
                 foreach (Luggage luggage in Luggage.ALL_LUGGAGE)
                 {
-                    RefreshLuggageLabel(luggage);
+                    if (luggageRow != null) luggageRow.Candidates++;
+                    var outcome = RefreshLuggageLabel(luggage);
+                    if (outcome.HasValue) luggageRow?.Match(outcome.Value);
                 }
+                luggageRow?.End();
             }
 
-            if (_selectedSceneTargetTypes.Contains(ThingSceneTargetType.MushroomZombie))
+            bool scanZombies = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.MushroomZombie);
+            var zombieRow = _phaseProfiler.Coverage.Begin("MushroomZombie", scanZombies);
+            if (scanZombies)
             {
-                ZombieManager zombieManager = ZombieManager.Instance;
+                ZombieManager zombieManager = GetExistingZombieManager();
                 if (zombieManager != null && zombieManager.zombies != null)
                 {
                     foreach (MushroomZombie zombie in zombieManager.zombies)
                     {
+                        if (zombieRow != null) zombieRow.Candidates++;
                         if (zombie == null || !zombie.gameObject.activeInHierarchy ||
                             zombie.currentState == MushroomZombie.State.Dead)
                         {
@@ -32,7 +42,7 @@ namespace WhereIsThing
 
                         MushroomZombie captured = zombie;
                         Character zombieCharacter = captured.GetComponent<Character>();
-                        AddSceneLabel(ThingSceneTargetType.MushroomZombie, captured,
+                        var outcome = AddSceneLabel(ThingSceneTargetType.MushroomZombie, captured,
                             delegate { return ThingCatalog.GetSceneTargetDisplayName(ThingSceneTargetType.MushroomZombie, _nameLanguage.Value); },
                             delegate
                             {
@@ -40,27 +50,36 @@ namespace WhereIsThing
                                     captured.currentState != MushroomZombie.State.Dead &&
                                     _selectedSceneTargetTypes.Contains(ThingSceneTargetType.MushroomZombie);
                             }, delegate { return zombieCharacter == null ? captured.transform.position : zombieCharacter.Center; });
+                        zombieRow?.Match(outcome);
                     }
+                    zombieRow?.End();
                 }
+                else if (zombieRow != null) { zombieRow.Unavailable++; zombieRow.Interrupt(); }
             }
 
             RefreshMobLabels();
 
-            if (_selectedSceneTargetTypes.Contains(ThingSceneTargetType.GhostBall))
+            bool scanGhostBall = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.GhostBall);
+            var ballRow = _phaseProfiler.Coverage.Begin("GhostBall", scanGhostBall);
+            if (scanGhostBall)
             {
                 Peak.GhostBallSpawner spawner = Peak.GhostBallSpawner.Instance;
                 Peak.GhostBall ghostBall = spawner == null ? null : spawner.currentGhostBall;
+                if (ballRow != null && ghostBall != null) ballRow.Candidates++;
                 if (ghostBall != null && ghostBall.gameObject.activeInHierarchy)
                 {
                     Peak.GhostBall captured = ghostBall;
-                    AddSceneLabel(ThingSceneTargetType.GhostBall, captured,
+                    var outcome = AddSceneLabel(ThingSceneTargetType.GhostBall, captured,
                         delegate { return ThingCatalog.GetSceneTargetDisplayName(ThingSceneTargetType.GhostBall, _nameLanguage.Value); },
                         delegate
                         {
                             return captured != null && captured.gameObject.activeInHierarchy &&
                                 _selectedSceneTargetTypes.Contains(ThingSceneTargetType.GhostBall);
                         });
+                    ballRow?.Match(outcome);
                 }
+                if (spawner != null) ballRow?.End();
+                else if (ballRow != null) { ballRow.Unavailable++; ballRow.Interrupt(); }
             }
         }
 
@@ -68,42 +87,59 @@ namespace WhereIsThing
         {
             if (_sceneDiscoveryStep >= SceneDiscoveryStepCount)
             {
+                if (_hazardPassActive)
+                {
+                    using (_phaseProfiler.Measure(6 + RunSettingsStep))
+                        RefreshRunSettingHazards();
+                }
                 return;
             }
 
-            if (_sceneDiscoveryStep == 0 &&
-                ((_effectiveScopes & ThingLocationScope.Statue) == 0 || _selectedIds.Count == 0))
+            if (_sceneDiscoveryStep == CondorStep)
             {
+                if (RefreshCondors()) _sceneDiscoveryStep++;
+                return;
+            }
+            if (_sceneDiscoveryStep == 0 && !ShouldScanStatues())
+            {
+                SkipPickupPass("Statue");
                 _sceneDiscoveryStep++;
                 return;
             }
+            // Step 17 now discovers spore roots with the other hazards. Its spore work still reports under Scene16Spores.
+            if (_sceneDiscoveryStep == 16) _sceneDiscoveryStep = RunSettingsStep;
             using(_phaseProfiler.Measure(6+_sceneDiscoveryStep))
             switch (_sceneDiscoveryStep++)
             {
                 case 0:
-                    RefreshAmuletStatueLabels();
+                    if (!VisitScenePickups("Statue", VisitStatueParents)) _sceneDiscoveryStep--;
                     break;
                 case 1:
                     RefreshActiveSceneTargets<TumbleWeed>(ThingSceneTargetType.TumbleWeed);
                     break;
                 case 2:
-                    if (_selectedSceneTargetTypes.Contains(ThingSceneTargetType.GloomBellTower))
+                    bool selected = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.GloomBellTower);
+                    var bellRow = _phaseProfiler.Coverage.Begin("GloomBellTower", selected);
+                    if (selected)
                     {
                         foreach (GhostFire ghostFire in Peak.GloomSafeZone.ALL_GLOOM_SAFE_ZONES.OfType<GhostFire>())
                         {
+                            if (bellRow != null) bellRow.Candidates++;
                             if (ghostFire == null || !ghostFire.gameObject.activeInHierarchy)
                             {
                                 continue;
                             }
                             GhostFire captured = ghostFire;
-                            AddSceneLabel(ThingSceneTargetType.GloomBellTower, captured,
+                            var outcome = AddSceneLabel(ThingSceneTargetType.GloomBellTower, captured,
                                 delegate { return ThingCatalog.GetGloomBellTowerLabelName(captured, _nameLanguage.Value); },
                                 delegate
                                 {
                                     return captured != null && captured.gameObject.activeInHierarchy &&
                                         _selectedSceneTargetTypes.Contains(ThingSceneTargetType.GloomBellTower);
                                 });
+                            bellRow?.Match(outcome);
                         }
+                        bellRow?.End();
                     }
                     break;
                 case 3:
@@ -116,7 +152,7 @@ namespace WhereIsThing
                     RefreshActiveSceneTargets<Scoutmaster>(ThingSceneTargetType.Scoutmaster);
                     break;
                 case 6:
-                    RefreshActiveSceneTargets<Peak.SpikeTrap>(ThingSceneTargetType.SpikeTrap);
+                    if (!RefreshSpikeTraps()) _sceneDiscoveryStep--;
                     break;
                 case 7:
                     RefreshActiveSceneTargets<Antlion>(ThingSceneTargetType.Antlion);
@@ -149,138 +185,39 @@ namespace WhereIsThing
                             return HasRunSetting(target, RunSettings.SETTINGTYPE.Hazard_Jellyfish);
                         });
                     break;
-                case 16:
-                    RefreshActiveSceneTargets<WindAffectedStatusEmitter>(ThingSceneTargetType.SporeCloud,
-                        delegate(WindAffectedStatusEmitter target)
-                        {
-                            return HasRunSetting(target, RunSettings.SETTINGTYPE.Hazard_SporeClouds);
-                        });
-                    break;
-                case 17:
+                case RunSettingsStep:
                     RefreshRunSettingHazards();
                     break;
                 case 18:
                     RefreshRootPlantItems();
                     break;
                 case 19:
-                    RefreshRootPlantFakeItems();
+                    if (!RefreshRootPlantFakeItems()) _sceneDiscoveryStep--;
                     break;
             }
         }
 
-        private void RefreshRunSettingHazards()
+        private void RefreshAmuletStatueLabel(Peak.PropSpawner_AmuletStatues statue)
         {
-            bool scanUrch = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.Urch);
-            bool scanExploding = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.ExplodingMushroom);
-            bool scanGeyser = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.Geyser);
-            bool scanTrapChest = _selectedSceneTargetTypes.Contains(ThingSceneTargetType.TrapChest);
-            if (!scanUrch && !scanExploding && !scanGeyser && !scanTrapChest)
-            {
-                return;
-            }
+            var row = _phaseProfiler.Coverage.For("Statue");
+            if (row != null) row.Candidates++;
+            if (statue.transform.childCount == 0) return;
+            Transform prop = statue.transform.GetChild(0);
+            if (!prop.gameObject.activeInHierarchy) return;
 
-            foreach (DisableBasedOnRunSettings target in FindObjectsByType<DisableBasedOnRunSettings>(FindObjectsSortMode.None))
-            {
-                if (target == null || !target.gameObject.activeInHierarchy)
-                {
-                    continue;
-                }
+            FakeItem fragment;
+            using (_phaseProfiler.Measure(StatueFragmentStage)) fragment = FindAmuletStatueFakeItem(statue, prop.gameObject);
+            if (fragment == null || !fragment.gameObject.activeInHierarchy || fragment.pickedUp) return;
+            if (!TryGetAmuletStatueItem(statue, prop.gameObject, fragment, out ushort itemId, out Item definition) ||
+                !_selectedIds.Contains(itemId)) return;
 
-                ThingSceneTargetType targetType;
-                Vector3? fixedPosition = null;
-                if (scanUrch && target.disableIfSettingDisabled == RunSettings.SETTINGTYPE.Hazard_Urchins &&
-                    HasObjectNameInHierarchy(target, "Urch"))
-                {
-                    targetType = ThingSceneTargetType.Urch;
-                }
-                else if (scanExploding &&
-                    target.disableIfSettingDisabled == RunSettings.SETTINGTYPE.Hazard_ExplodingMushrooms &&
-                    HasObjectNameInHierarchy(target, "Forest_SporeFungus", "Jungle_SporeMushroom", "Jungle_SporeMushroomExplo"))
-                {
-                    targetType = ThingSceneTargetType.ExplodingMushroom;
-                }
-                else if (scanGeyser && target.disableIfSettingDisabled == RunSettings.SETTINGTYPE.Hazard_Geysers &&
-                    HasObjectNameInHierarchy(target, "Geyser") && !HasObjectNameInHierarchy(target, "Eruption") &&
-                    HasComponentInHierarchy<TriggerEvent>(target) && HasComponentInHierarchy<TimeEvent>(target) &&
-                    HasComponentInHierarchy<MultipleGroundPoints>(target))
-                {
-                    targetType = ThingSceneTargetType.Geyser;
-                    fixedPosition = GetMultipleGroundPointsPosition(target);
-                }
-                else if (scanTrapChest && target.disableIfSettingDisabled == RunSettings.SETTINGTYPE.Hazard_TrapChest &&
-                    HasObjectNameInHierarchy(target, "LuggageTrick") && HasComponentInHierarchy<Luggage>(target) &&
-                    HasComponentInHierarchy<Peak.TrickLuggage>(target) && HasComponentInHierarchy<SpineCheck>(target))
-                {
-                    Luggage luggage = target.GetComponentInParent<Luggage>(true) ?? target.GetComponentInChildren<Luggage>(true);
-                    RefreshLuggageLabel(luggage);
-                    continue;
-                }
-                else
-                {
-                    continue;
-                }
-
-                DisableBasedOnRunSettings captured = target;
-                ThingSceneTargetType capturedType = targetType;
-                Vector3 capturedPosition = fixedPosition ?? captured.transform.position;
-                AddSceneLabel(capturedType, captured,
-                    delegate { return ThingCatalog.GetSceneTargetDisplayName(capturedType, _nameLanguage.Value); },
-                    delegate
-                    {
-                        return captured != null && captured.gameObject.activeInHierarchy &&
-                            _selectedSceneTargetTypes.Contains(capturedType);
-                    }, fixedPosition.HasValue ? (Func<Vector3>)(() => capturedPosition) : null);
-            }
-        }
-
-        private void RefreshAmuletStatueLabels()
-        {
-            foreach (Peak.PropSpawner_AmuletStatues statue in Resources.FindObjectsOfTypeAll<Peak.PropSpawner_AmuletStatues>())
-            {
-                if (statue == null || !statue.gameObject.scene.IsValid() || !statue.gameObject.activeInHierarchy ||
-                    statue.transform.childCount == 0)
-                {
-                    continue;
-                }
-
-                GameObject statueObject = statue.transform.GetChild(0).gameObject;
-                if (statueObject == null || !statueObject.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                FakeItem statueFragment = FindAmuletStatueFakeItem(statue, statueObject);
-                if (statueFragment == null)
-                {
-                    continue;
-                }
-
-                ushort itemId;
-                Item definition;
-                if (!TryGetAmuletStatueItem(statue, statueObject, statueFragment, out itemId, out definition) || !_selectedIds.Contains(itemId))
-                {
-                    continue;
-                }
-
-                Peak.PropSpawner_AmuletStatues capturedStatue = statue;
-                GameObject capturedStatueObject = statueObject;
-                FakeItem capturedStatueFragment = statueFragment;
-                Item capturedDefinition = definition;
-                ushort capturedItemId = itemId;
-                string key = "statue:" + capturedStatue.GetInstanceID();
-                Transform target = capturedStatueFragment.transform;
-                AddLabel(key, target,
-                    delegate { return GetAmuletStatueLabelName(capturedDefinition); },
-                    delegate
-                    {
-                        return capturedStatue != null && capturedStatue.gameObject.activeInHierarchy &&
-                            capturedStatueObject != null && capturedStatueObject.activeInHierarchy &&
-                            capturedStatueFragment != null && capturedStatueFragment.gameObject.activeInHierarchy &&
-                            !capturedStatueFragment.pickedUp &&
-                            _selectedIds.Contains(capturedItemId) &&
-                            (_effectiveScopes & ThingLocationScope.Statue) != 0;
-                    });
-            }
+            string key = "statue:" + statue.GetInstanceID();
+            var outcome = AddLabel(key, fragment.transform, () => GetAmuletStatueLabelName(definition),
+                () => statue != null && prop != null && fragment != null && fragment.gameObject.activeInHierarchy &&
+                    !fragment.pickedUp && statue.transform.childCount > 0 && statue.transform.GetChild(0) == prop &&
+                    fragment.transform.IsChildOf(prop) && _selectedIds.Contains(itemId) &&
+                    (_effectiveScopes & ThingLocationScope.Statue) != 0, colorId: itemId);
+            row?.Match(outcome);
         }
 
         private static FakeItem FindAmuletStatueFakeItem(Peak.PropSpawner_AmuletStatues statue, GameObject statueObject)
@@ -338,7 +275,7 @@ namespace WhereIsThing
                 return false;
             }
 
-            definition = FindAmuletDefinition(amuletIndex);
+            definition = _amuletByIndex[amuletIndex];
             if (definition == null)
             {
                 return false;
@@ -410,26 +347,16 @@ namespace WhereIsThing
             return index >= 0 && index < 4;
         }
 
-        private Item FindAmuletDefinition(int amuletIndex)
+        private readonly HashSet<ushort> _catalogItemIds = new HashSet<ushort>();
+        private readonly HashSet<ushort> _amuletIds = new HashSet<ushort>();
+        private readonly Item[] _amuletByIndex = new Item[4];
+
+        private bool ShouldScanStatues()
         {
-            foreach (ThingTargetDefinition definition in _catalog)
-            {
-                if (definition == null || definition.IsLuggage || definition.IsSceneTarget)
-                {
-                    continue;
-                }
-
-                foreach (Item item in definition.Prefabs)
-                {
-                    int index;
-                    if (item != null && TryGetAmuletIndex(item, out index) && index == amuletIndex)
-                    {
-                        return item;
-                    }
-                }
-            }
-
-            return null;
+            if ((_effectiveScopes & ThingLocationScope.Statue) == 0) return false;
+            foreach (ushort id in _selectedIds)
+                if (_amuletIds.Contains(id) || !_catalogItemIds.Contains(id)) return true;
+            return false;
         }
 
         private string GetAmuletStatueLabelName(Item definition)
@@ -475,7 +402,12 @@ namespace WhereIsThing
 
         private void BuildCatalogIndexes()
         {
+            BuildPaletteIndex();
             _itemDefinitionsByPrefabName.Clear();
+            _catalogItemIds.Clear();
+            _amuletIds.Clear();
+            Array.Clear(_amuletByIndex, 0, _amuletByIndex.Length);
+            IndexRootPlantIds();
             foreach (ThingTargetDefinition targetDefinition in _catalog)
             {
                 if (targetDefinition == null || targetDefinition.IsLuggage || targetDefinition.IsSceneTarget)
@@ -491,6 +423,12 @@ namespace WhereIsThing
                     }
 
                     _itemDefinitionsByPrefabName[NormalizeObjectName(prefab.gameObject.name)] = prefab;
+                    _catalogItemIds.Add(prefab.itemID);
+                    if (TryGetAmuletIndex(prefab, out int index))
+                    {
+                        _amuletIds.Add(prefab.itemID);
+                        if (_amuletByIndex[index] == null) _amuletByIndex[index] = prefab;
+                    }
                 }
             }
             BuildPlacedSourceIndexes();

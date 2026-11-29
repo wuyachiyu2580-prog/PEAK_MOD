@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace WhereIsThing
@@ -14,45 +13,61 @@ namespace WhereIsThing
                 _selectedIds.Contains(identity.itemID);
         }
 
-        private bool ShouldScanRootPlants()
+        private readonly HashSet<ushort> _rootPlantIds = new HashSet<ushort>();
+
+        private void IndexRootPlantIds()
         {
-            return (_effectiveScopes & ThingLocationScope.Ground) != 0 &&
-                _catalog.Any(definition => ThingPickupIdentity.IsRootPlant(definition.Prefab) &&
-                    definition.ItemIds.Any(_selectedIds.Contains));
+            _rootPlantIds.Clear();
+            foreach (var definition in _catalog)
+                if (ThingPickupIdentity.IsRootPlant(definition.Prefab)) _rootPlantIds.UnionWith(definition.ItemIds);
         }
+
+        private bool ShouldScanRootPlants() => (_effectiveScopes & ThingLocationScope.Ground) != 0 &&
+            _rootPlantIds.Overlaps(_selectedIds);
 
         private void RefreshRootPlantItems()
         {
-            if (!ShouldScanRootPlants()) return;
+            bool selected = ShouldScanRootPlants();
+            var row = _phaseProfiler.Coverage.Begin("RootItem", selected);
+            if (!selected) return;
             // The registry also includes terrain Items that have no registered PhotonView.
             foreach (Item carrier in Item.ALL_ITEMS)
             {
+                if (row != null) row.Candidates++;
                 Item identity = ThingPickupIdentity.Resolve(carrier);
                 if (!ThingPickupIdentity.IsRootPlant(identity) || !IsSelectedGroundItem(carrier, identity) ||
                     !carrier.gameObject.scene.IsValid()) continue;
                 Item captured = carrier;
-                AddLabel("item:" + captured.GetInstanceID(), captured.transform,
+                var outcome = AddLabel("item:" + captured.GetInstanceID(), captured.transform,
                     () => ThingCatalog.GetDisplayName(identity, _nameLanguage.Value),
-                    () => IsSelectedGroundItem(captured, identity));
+                    () => IsSelectedGroundItem(captured, identity), colorId: identity.itemID);
+                row?.Match(outcome);
             }
+            row?.End();
         }
 
-        private void RefreshRootPlantFakeItems()
+        private bool RefreshRootPlantFakeItems()
         {
-            if (!ShouldScanRootPlants()) return;
-            // One discovery step per validation cycle, never a per-frame scene-wide search.
-            foreach (FakeItem carrier in FindObjectsByType<FakeItem>(FindObjectsSortMode.None))
+            if (!ShouldScanRootPlants())
             {
-                Item identity = ThingPickupIdentity.Resolve(carrier);
-                if (carrier == null || carrier.pickedUp || !carrier.gameObject.scene.IsValid() ||
-                    !ThingPickupIdentity.IsRootPlant(identity) || !_selectedIds.Contains(identity.itemID) ||
-                    carrier.GetComponentInParent<Item>() != null) continue;
-                FakeItem captured = carrier;
-                AddLabel("plant:" + captured.GetInstanceID(), captured.transform,
-                    () => ThingCatalog.GetDisplayName(identity, _nameLanguage.Value),
-                    () => captured != null && captured.gameObject.activeInHierarchy && !captured.pickedUp &&
-                        (_effectiveScopes & ThingLocationScope.Ground) != 0 && _selectedIds.Contains(identity.itemID));
+                SkipPickupPass("RootFakeItem");
+                return true;
             }
+            return VisitScenePickups("RootFakeItem", RefreshRootPlantLabel);
+        }
+
+        private void RefreshRootPlantLabel(FakeItem carrier)
+        {
+            var row = _phaseProfiler.Coverage.For("RootFakeItem");
+            if (row != null) row.Candidates++;
+            Item identity = ThingPickupIdentity.Resolve(carrier);
+            if (carrier.pickedUp || !ThingPickupIdentity.IsRootPlant(identity) || !_selectedIds.Contains(identity.itemID) ||
+                carrier.GetComponentInParent<Item>() != null) return;
+            var outcome = AddLabel("plant:" + carrier.GetInstanceID(), carrier.transform,
+                () => ThingCatalog.GetDisplayName(identity, _nameLanguage.Value),
+                () => carrier != null && carrier.gameObject.activeInHierarchy && !carrier.pickedUp &&
+                    (_effectiveScopes & ThingLocationScope.Ground) != 0 && _selectedIds.Contains(identity.itemID), colorId: identity.itemID);
+            row?.Match(outcome);
         }
 
         private void NormalizePickupSelection(HashSet<ushort> selection)

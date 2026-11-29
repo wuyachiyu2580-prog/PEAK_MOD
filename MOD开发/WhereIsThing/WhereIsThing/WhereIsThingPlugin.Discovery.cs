@@ -8,6 +8,38 @@ namespace WhereIsThing
 {
     public sealed partial class WhereIsThingPlugin
     {
+        private static readonly string[] PhotonPaths = { "PhotonGround", "PhotonHeld", "PhotonBackpack", "PhotonPlaced" };
+        private int _photonCoverageMask;
+
+        private void BeginPhotonCoverage()
+        {
+            if (!_phaseProfiler.Active) return;
+            bool items = _selectedIds.Count > 0;
+            bool placed = (items && _labelPlacedFromItemSelection) ||
+                _selectedSceneTargetTypes.Contains(ThingSceneTargetType.CheckpointFlagPlaced) ||
+                _selectedSceneTargetTypes.Contains(ThingSceneTargetType.BounceShroomPlaced) ||
+                _selectedSceneTargetTypes.Contains(ThingSceneTargetType.RopePlaced) ||
+                _selectedSceneTargetTypes.Contains(ThingSceneTargetType.PitonPlaced) ||
+                _selectedSceneTargetTypes.Contains(ThingSceneTargetType.MagicBeanVine);
+            _photonCoverageMask = (items && (_effectiveScopes & ThingLocationScope.Ground) != 0 ? 1 : 0) |
+                (items && (_effectiveScopes & ThingLocationScope.Held) != 0 ? 2 : 0) |
+                (items && (_effectiveScopes & ThingLocationScope.Backpack) != 0 ? 4 : 0) | (placed ? 8 : 0);
+            for (int i = 0; i < PhotonPaths.Length; i++)
+                _phaseProfiler.Coverage.Begin(PhotonPaths[i], (_photonCoverageMask & (1 << i)) != 0);
+        }
+
+        private void EndPhotonCoverage(bool interrupted)
+        {
+            if (_phaseProfiler.Active)
+                for (int i = 0; i < PhotonPaths.Length; i++)
+                {
+                    if ((_photonCoverageMask & (1 << i)) == 0) continue;
+                    var row = _phaseProfiler.Coverage.For(PhotonPaths[i]);
+                    if (interrupted) row?.Interrupt(); else row?.End();
+                }
+            _photonCoverageMask = 0;
+        }
+
         private void StartPhotonDiscoveryCycle()
         {
             if (_photonDiscoveryActive)
@@ -19,6 +51,7 @@ namespace WhereIsThing
             _photonViewIterator.Reset();
             _photonDiscoveryGeneration++;
             _photonDiscoveryActive = true;
+            BeginPhotonCoverage();
             _nextNetworkDiscovery = Time.unscaledTime + NetworkDiscoveryInterval;
         }
 
@@ -26,50 +59,78 @@ namespace WhereIsThing
         {
             using(_phaseProfiler.Measure(1))
             {
-                ProcessClassificationRetries();
-                if (!_photonDiscoveryActive)
+                PhotonBatchProfiler timing = _phaseProfiler.Active ? _phaseProfiler.Photon : null;
+                if (timing != null) timing.Begin(_phaseProfiler.Current.Frame, Stopwatch.GetTimestamp());
+                try { ProcessPhotonBatch(timing); }
+                finally { if (timing != null) timing.End(Stopwatch.GetTimestamp()); }
+            }
+        }
+
+        private void ProcessPhotonBatch(PhotonBatchProfiler timing)
+        {
+            ProcessClassificationRetries();
+            if (!_photonDiscoveryActive)
+            {
+                if (PhotonNetwork.ViewCount != _lastPhotonViewCount || Time.unscaledTime >= _nextNetworkDiscovery)
                 {
-                    if (PhotonNetwork.ViewCount != _lastPhotonViewCount || Time.unscaledTime >= _nextNetworkDiscovery)
-                    {
-                        StartPhotonDiscoveryCycle();
-                    }
-                    else
-                    {
-                        return;
-                    }
+                    StartPhotonDiscoveryCycle();
+                }
+                else
+                {
+                    timing?.Mark(PhotonStep.Setup);
+                    return;
+                }
+            }
+
+            long startedAt = Stopwatch.GetTimestamp();
+            timing?.Mark(PhotonStep.Setup, startedAt);
+            int processed = 0;
+            while (processed < NetworkObjectsPerFrame)
+            {
+                if (!_photonViewIterator.MoveNext())
+                {
+                    timing?.Mark(PhotonStep.Iterator);
+                    _photonDiscoveryActive = false;
+                    EndPhotonCoverage(false);
+                    _lastPhotonViewCount = PhotonNetwork.ViewCount;
+                    CleanupNetworkObjectsIfDue();
+                    break;
                 }
 
-                long startedAt = Stopwatch.GetTimestamp();
-                int processed = 0;
-                while (processed < NetworkObjectsPerFrame)
+                PhotonView view = _photonViewIterator.Current;
+                processed++;
+                timing?.Mark(PhotonStep.Iterator);
+                timing?.BeginView();
+                NetworkObjectRecord record = null;
+                int viewId = 0;
+                if (view != null && view.gameObject != null)
                 {
-                    if (!_photonViewIterator.MoveNext())
-                    {
-                        _photonDiscoveryActive = false;
-                        _lastPhotonViewCount = PhotonNetwork.ViewCount;
-                        CleanupNetworkObjectsIfDue();
-                        break;
-                    }
+                    record = IndexAndSyncPhotonView(view, timing, out viewId);
+                }
 
-                    PhotonView view = _photonViewIterator.Current;
-                    processed++;
-                    if (view != null && view.gameObject != null)
-                    {
-                        IndexAndSyncPhotonView(view);
-                    }
-
-                    double elapsedMilliseconds = (Stopwatch.GetTimestamp() - startedAt) * 1000.0 / Stopwatch.Frequency;
-                    if (elapsedMilliseconds >= DiscoveryBudgetMilliseconds)
-                    {
-                        break;
-                    }
+                long now = Stopwatch.GetTimestamp();
+                if (timing != null && timing.EndView(now, record == null ? PhotonStep.Index : PhotonStep.Reconcile))
+                    timing.SetLongestView(viewId, PhotonRecordKind(record));
+                double elapsedMilliseconds = (now - startedAt) * 1000.0 / Stopwatch.Frequency;
+                if (elapsedMilliseconds >= DiscoveryBudgetMilliseconds)
+                {
+                    break;
                 }
             }
         }
 
-        private void IndexAndSyncPhotonView(PhotonView view)
+        private static string PhotonRecordKind(NetworkObjectRecord record)
         {
-            int viewId = view.ViewID;
+            if (record == null) return "Skipped";
+            if (record.PlacedTargets.Count > 0 && record.Item != null) return "ItemAndPlaced";
+            if (record.PlacedTargets.Count > 0) return "Placed";
+            if (record.Item is Backpack) return "Backpack";
+            return record.Item != null ? "Item" : "Other";
+        }
+
+        private NetworkObjectRecord IndexAndSyncPhotonView(PhotonView view, PhotonBatchProfiler timing, out int viewId)
+        {
+            viewId = view.ViewID;
             if (viewId == 0)
             {
                 viewId = -view.GetInstanceID();
@@ -84,7 +145,8 @@ namespace WhereIsThing
                     RemoveClassificationRetry(record);
                 }
 
-                record = BuildNetworkObjectRecord(view);
+                timing?.MarkDetail(PhotonDetail.IndexLookup);
+                using (_phaseProfiler.Measure(NetworkClassifyStage)) record = BuildNetworkObjectRecord(view, timing);
                 _networkObjects[viewId] = record;
                 if (record.NeedsLateClassification)
                 {
@@ -92,10 +154,12 @@ namespace WhereIsThing
                 }
             }
             record.LastSeenGeneration = _photonDiscoveryGeneration;
-            SyncNetworkObject(record);
+            timing?.Mark(PhotonStep.Index);
+            SyncNetworkObject(record, timing != null, timing);
+            return record;
         }
 
-        private NetworkObjectRecord BuildNetworkObjectRecord(PhotonView view)
+        private NetworkObjectRecord BuildNetworkObjectRecord(PhotonView view, PhotonBatchProfiler timing = null)
         {
             Item hierarchyItem = view.GetComponentInParent<Item>(true);
             bool playerCreated = IsPlayerCreatedView(view);
@@ -109,6 +173,7 @@ namespace WhereIsThing
             PlacedPrefabSource source;
             Transform sourceRoot;
             bool awaitingThrownOwner = false;
+            timing?.MarkDetail(PhotonDetail.IndexIdentity);
 
             MushroomBounceBadgeTracker bounceShroom = FindComponentInViewHierarchy<MushroomBounceBadgeTracker>(view);
             if (bounceShroom != null && TryGetPlacedSource(view, PlacedSourceKind.BounceShroom, out source, out sourceRoot))
@@ -142,6 +207,7 @@ namespace WhereIsThing
                 awaitingThrownOwner |= !view.IsRoomView && ownerActorNumber <= 0;
             }
 
+            timing?.MarkDetail(PhotonDetail.IndexFungi);
             if (playerCreated)
             {
                 CheckpointFlag checkpoint = FindComponentInViewHierarchy<CheckpointFlag>(view);
@@ -217,6 +283,7 @@ namespace WhereIsThing
 
             record.NeedsLateClassification = !view.IsRoomView &&
                 (record.PlacedTargets.Count == 0 || awaitingThrownOwner);
+            timing?.MarkDetail(PhotonDetail.IndexPlaced);
 
             return record;
         }
@@ -378,59 +445,90 @@ namespace WhereIsThing
             return view != null ? view : target.GetComponentInChildren<PhotonView>(true);
         }
 
-        private void SyncNetworkObject(NetworkObjectRecord record)
+        private void SyncNetworkObject(NetworkObjectRecord record, bool reportScan = false, PhotonBatchProfiler timing = null)
         {
             record.DesiredLabelKeys.Clear();
-            SyncNetworkItem(record);
-            foreach (PlacedTargetRecord placed in record.PlacedTargets)
+            if (record.Item != null)
             {
-                SyncPlacedTarget(record, placed);
+                SyncNetworkItem(record, reportScan, timing);
+                timing?.Mark(PhotonStep.Item);
+            }
+            if (record.PlacedTargets.Count != 0)
+            {
+                foreach (PlacedTargetRecord placed in record.PlacedTargets)
+                    SyncPlacedTarget(record, placed, reportScan);
+                timing?.Mark(PhotonStep.Placed);
             }
             ReconcileNetworkRecordLabels(record);
         }
 
-        private void SyncNetworkItem(NetworkObjectRecord record)
+        private void SyncNetworkItem(NetworkObjectRecord record, bool reportScan, PhotonBatchProfiler timing)
         {
             Item item = record.Item;
-            if (item == null || item.gameObject == null || !item.gameObject.activeInHierarchy ||
-                record.PreferPlacedItemLabel || ShouldPreferMobSceneLabel(item))
-            {
-                return;
-            }
+            bool skip = item == null || item.gameObject == null || !item.gameObject.activeInHierarchy ||
+                record.PreferPlacedItemLabel || ShouldPreferMobSceneLabel(item);
+            timing?.MarkDetail(PhotonDetail.ItemFilter);
+            if (skip) return;
 
             Item identity = ThingPickupIdentity.Resolve(item);
+            timing?.MarkDetail(PhotonDetail.ItemIdentity);
+            ScanCoverage.Row itemRow = null;
+            if (reportScan && (item.itemState == ItemState.Ground || item.itemState == ItemState.Held))
+            {
+                var scope = item.itemState == ItemState.Ground ? ThingLocationScope.Ground : ThingLocationScope.Held;
+                if ((_effectiveScopes & scope) != 0 && _selectedIds.Count > 0)
+                    itemRow = _phaseProfiler.Coverage.For(scope == ThingLocationScope.Ground ? "PhotonGround" : "PhotonHeld");
+                if (itemRow != null) itemRow.Candidates++;
+            }
             if (_selectedIds.Contains(identity.itemID))
             {
                 if ((_effectiveScopes & ThingLocationScope.Ground) != 0 && item.itemState == ItemState.Ground && ThingItemTraits.IsReusableGroundItem(item))
                 {
                     string key = "item:" + item.GetInstanceID();
+                    var outcome = LabelOutcome.Reused;
                     if (PrepareNetworkLabel(record, key, item.transform, item, identity, false))
-                        AddNetworkLabel(record, key, item.transform,
+                        outcome = AddNetworkLabel(record, key, item.transform,
                         delegate { return ThingCatalog.GetDisplayName(identity, _nameLanguage.Value); },
-                        delegate { return IsSelectedGroundItem(item, identity) && ThingItemTraits.IsReusableGroundItem(item); });
+                        delegate { return IsSelectedGroundItem(item, identity) && ThingItemTraits.IsReusableGroundItem(item); }, identity.itemID);
+                    itemRow?.Match(outcome);
                 }
                 else if ((_effectiveScopes & ThingLocationScope.Held) != 0 && item.itemState == ItemState.Held &&
                     ShouldShowHeldItem(item))
                 {
                     string key = "held:" + item.GetInstanceID();
+                    var outcome = LabelOutcome.Reused;
                     if (PrepareNetworkLabel(record, key, item.transform, item, identity, false))
-                        AddNetworkLabel(record, key, item.transform,
+                        outcome = AddNetworkLabel(record, key, item.transform,
                         delegate { return ThingCatalog.GetDisplayName(identity, _nameLanguage.Value); },
                         delegate { return item != null && item.itemState == ItemState.Held && ShouldShowHeldItem(item) &&
-                            (_effectiveScopes & ThingLocationScope.Held) != 0 && _selectedIds.Contains(identity.itemID); });
+                            (_effectiveScopes & ThingLocationScope.Held) != 0 && _selectedIds.Contains(identity.itemID); }, identity.itemID);
+                    itemRow?.Match(outcome);
                 }
             }
 
+            timing?.MarkDetail(PhotonDetail.ItemLabel);
             Backpack backpack = item as Backpack;
+            if (backpack == null) return;
+            timing?.Mark(PhotonStep.Item);
+            SyncBackpackSlots(record, backpack, reportScan, timing);
+            timing?.Mark(PhotonStep.Backpack);
+        }
+
+        private void SyncBackpackSlots(NetworkObjectRecord record, Backpack backpack, bool reportScan, PhotonBatchProfiler timing)
+        {
             BackpackData backpackData;
-            if ((_effectiveScopes & ThingLocationScope.Backpack) == 0 || backpack == null ||
+            if ((_effectiveScopes & ThingLocationScope.Backpack) == 0 ||
                 backpack.itemState != ItemState.Ground || !TryGetBackpackData(backpack.data, out backpackData))
             {
+                timing?.MarkDetail(PhotonDetail.BackpackData);
                 return;
             }
 
+            timing?.MarkDetail(PhotonDetail.BackpackData);
+            var bagRow = reportScan && _selectedIds.Count > 0 ? _phaseProfiler.Coverage.For("PhotonBackpack") : null;
             foreach (ItemSlot slot in backpackData.itemSlots)
             {
+                if (bagRow != null) bagRow.Candidates++;
                 if (slot == null || slot.IsEmpty() || slot.prefab == null ||
                     !_selectedIds.Contains(ThingPickupIdentity.Resolve(slot.prefab).itemID))
                 {
@@ -439,8 +537,12 @@ namespace WhereIsThing
 
                 Item contentPrefab = slot.prefab;
                 string key = "backpack:" + backpack.GetInstanceID() + ":" + slot.itemSlotID;
-                if (!PrepareNetworkLabel(record, key, backpack.transform, slot, contentPrefab, false)) continue;
-                AddNetworkLabel(record, key, backpack.transform, delegate
+                if (!PrepareNetworkLabel(record, key, backpack.transform, slot, contentPrefab, false))
+                {
+                    bagRow?.Match(LabelOutcome.Reused);
+                    continue;
+                }
+                var outcome = AddNetworkLabel(record, key, backpack.transform, delegate
                 {
                     return ThingCatalog.GetDisplayName(contentPrefab, _nameLanguage.Value) + "\n" +
                         ThingCatalog.GetContainerSuffix(_nameLanguage.Value);
@@ -449,8 +551,10 @@ namespace WhereIsThing
                     return backpack != null && backpack.itemState == ItemState.Ground &&
                         (_effectiveScopes & ThingLocationScope.Backpack) != 0 && !slot.IsEmpty() &&
                         slot.prefab == contentPrefab && _selectedIds.Contains(ThingPickupIdentity.Resolve(contentPrefab).itemID);
-                });
+                }, ThingPickupIdentity.Resolve(contentPrefab).itemID);
+                bagRow?.Match(outcome);
             }
+            timing?.MarkDetail(PhotonDetail.BackpackSlots);
         }
 
         private bool PrepareNetworkLabel(NetworkObjectRecord record, string key, Transform target,
@@ -471,25 +575,31 @@ namespace WhereIsThing
             return true;
         }
 
-        private void AddNetworkLabel(NetworkObjectRecord record, string key, Transform target, Func<string> titleProvider,
-            Func<bool> additionalValidity = null)
+        private LabelOutcome AddNetworkLabel(NetworkObjectRecord record, string key, Transform target, Func<string> titleProvider,
+            Func<bool> additionalValidity, int colorId)
         {
             record.DesiredLabelKeys.Add(key);
             record.LabelKeys.Add(key);
-            AddLabel(key, target, titleProvider,
+            return AddLabel(key, target, titleProvider,
                 delegate { return target != null && target.gameObject != null && target.gameObject.activeInHierarchy &&
-                    (additionalValidity == null || additionalValidity()); });
+                    (additionalValidity == null || additionalValidity()); }, colorId: colorId);
         }
 
-        private void SyncPlacedTarget(NetworkObjectRecord record, PlacedTargetRecord placed)
+        private void SyncPlacedTarget(NetworkObjectRecord record, PlacedTargetRecord placed, bool reportScan)
         {
+            var row = reportScan && (_photonCoverageMask & 8) != 0 ? _phaseProfiler.Coverage.For("PhotonPlaced") : null;
+            if (row != null) row.Candidates++;
             RefreshPlacedRecordState(placed);
             if (!IsPlacedRecordValid(placed) || !IsPlacedRecordSelected(placed))
             {
                 return;
             }
 
-            if (!PrepareNetworkLabel(record, placed.Key, placed.Target.transform, placed, placed.Definition, placed.ShowOwner)) return;
+            if (!PrepareNetworkLabel(record, placed.Key, placed.Target.transform, placed, placed.Definition, placed.ShowOwner))
+            {
+                row?.Match(LabelOutcome.Reused);
+                return;
+            }
             Func<bool> isValid = delegate
             {
                 return placed.Target != null && placed.Target.gameObject != null &&
@@ -497,15 +607,18 @@ namespace WhereIsThing
                     placed.View.gameObject != null && placed.View.gameObject.activeInHierarchy;
             };
             Func<string> titleProvider = delegate { return GetPlacedItemName(placed.Definition, placed.FallbackName); };
+            int colorId = placed.Definition != null ? placed.Definition.itemID : placed.LegacySceneTargetType.HasValue ? SceneColorId(placed.LegacySceneTargetType.Value) : -1;
+            LabelOutcome outcome;
             if (placed.ShowOwner)
             {
-                AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider,
-                    delegate { return GetOwnerName(placed.OwnerActorNumber, placed.OwnerView); });
+                outcome = AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider,
+                    delegate { return GetOwnerName(placed.OwnerActorNumber, placed.OwnerView); }, colorId);
             }
             else
             {
-                AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider);
+                outcome = AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider, colorId: colorId);
             }
+            row?.Match(outcome);
         }
 
         private void RefreshPlacedRecordState(PlacedTargetRecord placed)
@@ -646,6 +759,14 @@ namespace WhereIsThing
 
         private void ClearDiscoveryCaches()
         {
+            CancelPickupPass();
+            _scenePickups.Clear();
+            _visitedStatues.Clear();
+            _statueParents.Clear();
+            ResetHazardIndex();
+            OnCondorSceneChange();
+            ResetSpikeIndex();
+            EndPhotonCoverage(true);
             _photonDiscoveryActive = false;
             _networkObjects.Clear();
             _classificationRetries.Clear();

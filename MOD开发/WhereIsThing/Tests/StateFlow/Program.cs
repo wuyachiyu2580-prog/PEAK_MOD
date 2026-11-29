@@ -33,9 +33,77 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
                 [ShareActorPropertyKey]=actor,[SharePayloadPropertyKey]=ThingPresetCodec.SerializePresets(new[]{preset}),[ShareHashPropertyKey]="compat"};
         }
 
+        private static void TestCondors(Action<string,bool> check)
+        {
+            var p = NewHost("condors");
+            var first = new Condor { rb = new Component() };
+            var dormant = new Condor { isActiveAndEnabled = false };
+            p._worldCondors = new[] { first, dormant };
+            check("condor observation bootstraps existing active and inactive birds once", p.BeginCondorTracking() == 2 && p._nativeCondorQueries == 1);
+            void Scan() { for (int n = 0; n < 1024; n++) if (p.RefreshCondors()) return; throw new Exception("Condor scan did not finish"); }
+            p._phaseProfiler.StartWindow(45, 100);
+            Scan();
+            check("unselected condors cause no further queries or labels", p._nativeCondorQueries == 1 && p.Labels.Count == 0);
+            p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Condor);
+            for (int i = 0; i < 9; i++) Scan();
+            var label = p.Labels.Values.Single();
+            check("nine selected condor passes need no query after startup", p._nativeCondorQueries == 1);
+            check("condor label follows the flying body", label.target == first.rb.transform && label.valid());
+            p._phaseProfiler.Stop(145, null, "test");
+            check("condor scan coverage records no post-startup query and stable reuse", p._phaseProfiler.LastReport.Contains("path=Condor scene=0 selection=0 skipped=1 starts=9 complete=9") &&
+                p._phaseProfiler.LastReport.Contains("initialQueries=0 fallbackQueries=0") && p._phaseProfiler.LastReport.Contains("created=1 reused=8"));
+            for (int i = 0; i < 32; i++) Scan();
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1024; i++) Scan();
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+            check("1024 stable condor passes allocate no managed bytes in test doubles", bytes == 0);
+            first.isActiveAndEnabled = false;
+            check("disabled condor invalidates its existing label", !label.valid());
+            first.isActiveAndEnabled = true;
+            dormant.isActiveAndEnabled = true;
+            var late = new Condor(); OnCondorStarted(late); OnCondorStarted(late);
+            OnCondorStarted(new Condor { hideFlags = HideFlags.DontSave });
+            Scan();
+            check("late and re-enabled condors each label once without another query", p.Labels.Count == 3 && p._nativeCondorQueries == 1);
+            p._selectedSceneTargetTypes.Clear(); Scan();
+            check("deselection invalidates all condor labels", p.Labels.Values.All(x => !x.valid()));
+            first.gameObject.scene.Valid = false; late.gameObject.scene.Valid = false;
+            var arriving = new Condor(); OnCondorStarted(arriving);
+            p.OnCondorSceneChange(); p.Labels.Clear();
+            p._worldCondors = Array.Empty<Condor>();
+            p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Condor); Scan(); Scan();
+            check("scene change preserves a surviving bird and a bird started before selection", p.Labels.Count == 2 && p.Labels.Values.Any(l => l.target == dormant.transform) && p.Labels.Values.Any(l => l.target == arriving.transform) && p._nativeCondorQueries == 1);
+            dormant.gameObject.scene.Valid = false; arriving.gameObject.scene.Valid = false;
+            p.OnCondorSceneChange(); p.OnCondorSceneChange(); p.Labels.Clear(); Scan();
+            check("repeated empty scene changes remove old birds without rescanning", p.Labels.Count == 0 && p._nativeCondorQueries == 1);
+            _liveCondors = null; p._phaseProfiler.StartWindow(45, 200); Scan();
+            p._worldCondors = new[] { new Condor() }; Scan(); p._phaseProfiler.Stop(245, null, "test");
+            check("condor fallback is explicit and discovers new birds", p._nativeCondorQueries == 3 && p.Labels.Count == 1 && p._phaseProfiler.LastReport.Contains("fallbackQueries=2"));
+        }
+
         internal static void RunStateFlows(Action<string,bool> check)
         {
+            TestCondors(check);
+            TestSpikeScan(check);
+            TestTimedScanRestart(check);
+            TestSkyPalette(check);
+            TestSporeScan(check);
+            TestThreatWarnings(check);
+            TestWarningSources(check);
             var diagnostic=new BoundedPhaseProfiler("Update","Nested");
+            var pending = new BoundedPhaseProfiler("Update");
+            int completed = 0;
+            pending.Tick(true, 45, 0, null, false);
+            pending.Tick(true, 45, 120, null, false);
+            check("waiting for a scan does not consume the timing window", !pending.Active && pending.LastReport == "");
+            pending.Tick(false, 45, 121, null, false);
+            pending.Tick(false, 45, 122, null, true);
+            check("pending timing can be cancelled before scanning", !pending.Active);
+            pending.Tick(true, 45, 150, null, true);
+            pending.Tick(true, 45, 194, null, false);
+            check("started scan window keeps its deadline", pending.Active);
+            check("scan window saves after 45 seconds from its actual start",
+                pending.Tick(true, 45, 195, report => completed++, false) && completed == 1);
             check("phase timer defaults off",!diagnostic.Active);
             int reports=0;diagnostic.Tick(true,30,0,_=>reports++);
             for(int i=1;i<=100;i++){diagnostic.Current=new BoundedPhaseProfiler.Context{Objects=i,Selection=4,Frame=1000+i};diagnostic.Observe(0,i*.001);diagnostic.Observe(1,.001);}
@@ -61,6 +129,41 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             var scope=diagnostic.Measure(0);diagnostic.Tick(false,30,101,null);diagnostic.Tick(true,30,102,null);scope.Dispose();
             check("old phase scopes cannot pollute a new window",diagnostic.P95Upper(0)==0);
             diagnostic.Stop(103,null,"test");
+            var batches = diagnostic.Photon;
+            long ms = System.Diagnostics.Stopwatch.Frequency / 1000;
+            diagnostic.StartWindow(45, 104);
+            batches.Begin(500, 0);
+            batches.Mark(PhotonStep.Setup, ms);
+            batches.Mark(PhotonStep.Iterator, 2 * ms);
+            batches.BeginView();
+            batches.Mark(PhotonStep.Index, 3 * ms);
+            batches.MarkDetail(PhotonDetail.ItemFilter, 3 * ms + ms / 2);
+            batches.Mark(PhotonStep.Item, 4 * ms);
+            batches.MarkDetail(PhotonDetail.BackpackData, 6 * ms);
+            batches.MarkDetail(PhotonDetail.BackpackSlots, 14 * ms);
+            batches.Mark(PhotonStep.Backpack, 14 * ms);
+            if (batches.EndView(15 * ms)) batches.SetLongestView(123, "Backpack");
+            batches.Mark(PhotonStep.Iterator, 16 * ms);
+            batches.BeginView();
+            batches.Mark(PhotonStep.Placed, 17 * ms);
+            if (batches.EndView(18 * ms)) batches.SetLongestView(999, "Placed");
+            batches.End(19 * ms);
+            for (int i = 0; i < 32; i++) { batches.Begin(600+i, 0); batches.End(6 * ms); }
+            batches.Begin(900, 0); batches.End(70 * ms);
+            batches.Begin(901, 0); batches.End(4 * ms);
+            diagnostic.Stop(110, null, "test");
+            string batchReport = diagnostic.LastReport;
+            check("slow view substeps survive a following shorter view without changing parent totals", batchReport.Contains("viewItemFilterMs=0.5000") && batchReport.Contains("viewBackpackDataMs=2.0000 viewBackpackSlotsMs=8.0000"));
+            check("batch preserves the slowest view and its longest substage", batchReport.Contains(
+                "frame=500 processed=2 totalMs=19.0000 longestViewId=123 kind=Backpack viewMs=13.0000 viewStep=Backpack stepMs=10.0000"));
+            check("batch stages partition the time across both views", batchReport.Contains(
+                "SetupMs=1.0000 IteratorMs=2.0000 IndexMs=1.0000 ItemMs=1.0000 BackpackMs=10.0000 PlacedMs=1.0000 ReconcileMs=2.0000 FinishMs=1.0000"));
+            check("bounded batches retain late worst frame and count displaced records", batchReport.Contains(
+                "frame=900 processed=0") && batchReport.Contains("savedPhotonSlowBatches=32 omittedPhotonSlowBatches=2"));
+            check("ordinary batches stay out of the report", !batchReport.Contains("frame=901"));
+            diagnostic.StartWindow(45, 111); diagnostic.Stop(112, null, "test");
+            check("starting a new window clears Photon records and losses", !diagnostic.LastReport.Contains("PhotonSlowBatch frame=") &&
+                diagnostic.LastReport.Contains("savedPhotonSlowBatches=0 omittedPhotonSlowBatches=0"));
             var overlap = new BoundedPhaseProfiler("Update", "LabelProjection", "NetworkCleanup", "Scene00Statues");
             overlap.Tick(true, 45, 0, null);
             overlap.Current = new BoundedPhaseProfiler.Context { Frame = 12 };
@@ -213,6 +316,15 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             check("restriction switches cached source to shared preset",p._selectedIds.SetEquals(new ushort[]{501}));
             p._restrictClientPresets.Value=false;p.UpdateRoomState();check("unrestrict restores unchanged local union",p._selectedIds.SetEquals(new ushort[]{30}));
 
+            p = NewHost("scene-font");
+            p._sceneDiscoveryStep = 0;
+            p._labelFont = null; p.Update(); p.Update();
+            check("discovery waits for label font after scene change", p._sceneDiscoveryStep == 0 && p._photonSteps == 0);
+            p._labelFont = new(); p._canvas = null; p.Update();
+            check("discovery waits while canvas is unavailable", p._sceneDiscoveryStep == 0 && p._photonSteps == 0);
+            p._canvas = new(); p.Update();
+            check("both discovery paths resume when label resources are ready", p._sceneDiscoveryStep == 1 && p._photonSteps == 1);
+
             p = NewHost("scan-key");
             p._catalog.Add(new ThingTargetDefinition(new[] { root }));
             p._localPresets[0].SelectedItemIds.Add(root.itemID);
@@ -223,6 +335,7 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             Input.Down.Add(KeyCode.C);
             p.Update();
             check("scan key refreshes once on the activation frame", p._displayActive && p._refreshCount == 1);
+            check("scan key timing is opt-in", !p._phaseProfiler.Active);
             Input.Down.Clear();
             Time.unscaledTime += 0.25f;
             p.Update();
@@ -238,7 +351,36 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             p.Update();
             check("automatic refresh resumes at its normal deadline", p._refreshCount == beforeScheduled + 1);
 
+            p._phaseTimingOnScan.Value = true;
+            p.Update();
+            check("enabling the option waits for the next key press", !p._phaseProfiler.Active);
+            Input.Down.Add(KeyCode.C);
+            p.Update();
+            check("scan key starts a local window", p._phaseProfiler.Active && p._timingReports.Count == 0);
+            Time.unscaledTime += 5;
+            p.Update();
+            check("pressing again saves the first window including the scan frame",
+                p._timingReports.Count == 1 && p._timingReports[0].Contains("reason=scan-restarted durationSeconds=5.000") &&
+                p._timingReports[0].Contains("Projection Count=1"));
+            Input.Down.Clear();
+            Time.unscaledTime += 44;
+            p.Update();
+            check("second window has its own deadline", p._phaseProfiler.Active);
+            Time.unscaledTime += 1;
+            p.Update();
+            check("timeout saves once and keeps the scan key option enabled", !p._phaseProfiler.Active &&
+                p._phaseTimingOnScan.Value && p._timingReports.Count == 2 &&
+                p._timingReports[1].Contains("reason=timeout durationSeconds=45.000"));
+            Input.Down.Add(KeyCode.C);
+            p.Update();
+            check("scan after timeout starts another window", p._phaseProfiler.Active && p._timingReports.Count == 2);
+            Input.Down.Clear();
+            p._phaseTimingOnScan.Value = false;
+            p.Update();
+            check("disabling the trigger saves an active key window", !p._phaseProfiler.Active && p._timingReports.Count == 3);
+
             p = NewHost("scan-unavailable");
+            p._phaseTimingOnScan.Value = true;
             p._displayActive = false;
             p.UpdateRoomState();
             Input.Down.Add(KeyCode.C);
@@ -252,7 +394,7 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             Input.Down.Add(KeyCode.LeftAlt);
             p.Update();
             check("Alt+C opens the picker without starting a scan",
-                p._pickerWindow.IsOpen && !p._displayActive && p._refreshCount == 0);
+                p._pickerWindow.IsOpen && !p._displayActive && p._refreshCount == 0 && !p._phaseProfiler.Active && p._timingReports.Count == 0);
             Input.Down.Clear();
 
             p=NewHost("menu");p.UpdateRoomState();p._refreshCount=0;p._hideAt=108;p._pickerWindow.IsOpen=true;
@@ -277,6 +419,8 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             labelText.Render("Root","Player","11m",true);check("changed title still relayouts",labelText.LayoutWrites==writes+3);
             writes=labelText.LayoutWrites;labelText.Render("","","11m",false);check("screen boundary changes layout",labelText.LayoutWrites==writes+3);
             writes=labelText.LayoutWrites;labelText.InvalidateStyle();labelText.Render("","","11m",false);check("style invalidation still relayouts",labelText.LayoutWrites==writes+3);
+            labelText.Sky=true;labelText.Render("Sun","","",true);float skyTitleHeight=labelText.TitleHeight;
+            labelText.Sky=false;labelText.Render("Sun","","",true);check("celestial title layout doubles the previous 1.5x font size",Math.Abs(skyTitleHeight-labelText.TitleHeight*3f)<0.01f);
 
             var view=new PhotonView();var item=new Item();var left=new NetworkObjectRecord{View=view,Item=item};var right=new NetworkObjectRecord{View=view,Item=item};
             check("unchanged ordinary item classification can retain labels",SameClassification(left,right));
@@ -320,12 +464,133 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             p.CycleLocalScanMode();check("own UI mode change uses shared observer",p._effectiveScanMode==ThingScanMode.Persistent && float.IsPositiveInfinity(p._hideAt));
             p.CycleLocalScanMode();p.AdjustLocalDisplayDuration(1);check("own UI duration uses shared observer",p._effectiveDisplayDuration==10 && p._hideAt==115);
             Time.unscaledTime++;p.ObserveScanSettings();check("next frame does not restart own UI change again",p._hideAt==115);
+            p._displayActive = false;
+            int saved = p._configSaves, refreshed = p._refreshCount;
+            p.SetMaxDistance(260);
+            p.SetShowOwnerNames(false);
+            check("hidden labels allow both settings to save without a scan", p._configSaves == saved + 2 && p._refreshCount == refreshed && p._maxDistance.Value == 260 && !p._showOwnerNames.Value);
+            p._displayActive = true;
+            p._enabled.Value = false;
+            p.SetMaxDistance(280);
+            p.SetShowOwnerNames(true);
+            check("disabled plugin saves both settings even before the next Update clears display", p._configSaves == saved + 4 && p._refreshCount == refreshed && p._maxDistance.Value == 280 && p._showOwnerNames.Value);
+            p._enabled.Value = true;
+            p.SetMaxDistance(300);
+            p.SetShowOwnerNames(false);
+            check("both settings immediately refresh an enabled active display", p._configSaves == saved + 6 && p._refreshCount == refreshed + 2);
 
             p=NewHost("filters");var fruit=new FakeItem();FakeItems.Clear();FakeItems.Add(fruit);bool allow=true;
+            void FinishHazardPass()
+            {
+                for (int i = 0; i < 1024 && p._hazardPassActive; i++) p.RefreshRunSettingHazards();
+                if (p._hazardPassActive) throw new Exception("Hazard pass did not finish");
+            }
+            _liveHazards = p._hazards;
+            p._phaseProfiler.StartWindow(45,100);
+            p.RefreshRunSettingHazards();
+            check("unselected hazards skip the native query", p._nativeHazardQueries == 0);
+            p._worldHazards = Enumerable.Range(0, 300).Select(i =>
+            {
+                var h = new DisableBasedOnRunSettings { disableIfSettingDisabled = RunSettings.SETTINGTYPE.Hazard_Urchins };
+                h.gameObject.name = "Urch";
+                return h;
+            }).ToArray();
+            p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Urch);
+            p._worldHazards[0].gameObject.activeInHierarchy = false;
+            p._worldHazards[1].isActiveAndEnabled = false;
+            p.RefreshRunSettingHazards();
+            check("native seed yields before inspecting targets", p._hazardPassActive && p.Labels.Count == 0 && p._nativeHazardQueries == 1);
+            p.RefreshRunSettingHazards();
+            check("large seed spans multiple bounded batches", p._hazardPassActive && p.Labels.Count == 0);
+            FinishHazardPass();
+            check("all active hosts including disabled components stay discoverable", p.Labels.Count == 299);
+            var late = new DisableBasedOnRunSettings { disableIfSettingDisabled = RunSettings.SETTINGTYPE.Hazard_Urchins };
+            late.gameObject.name = "Urch"; p._hazards.Observe(late); p._hazards.Observe(late);
+            p._worldHazards[0].gameObject.activeInHierarchy = true;
+            for (int i = 0; i < 9; i++) { p.RefreshRunSettingHazards(); FinishHazardPass(); }
+            check("nine stable validations have no repeat query, late and re-enabled hazards appear", p._nativeHazardQueries == 1 && p.Labels.Count == 301);
+            p._phaseProfiler.Stop(145,null,"test");
+            check("coverage reports new, reused and first query separately", p._phaseProfiler.LastReport.Contains("created=301") && p._phaseProfiler.LastReport.Contains("initialQueries=1 fallbackQueries=0"));
+            p.RefreshRunSettingHazards(); p._selectedSceneTargetTypes.Clear(); p.RefreshRunSettingHazards();
+            check("deselection cancels outstanding hazard discovery", !p._hazardPassActive);
+            p.ResetHazardIndex(); p.Labels.Clear(); p._worldHazards = Array.Empty<DisableBasedOnRunSettings>();
+            p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Geyser);
+            p._phaseProfiler.StartWindow(45,150);
+            p.RefreshRunSettingHazards(); FinishHazardPass();
+            p._phaseProfiler.Stop(195,null,"test");
+            check("new scene resets candidates and records an actual zero-hit pass", p._nativeHazardQueries == 2 && p.Labels.Count == 0 && p._phaseProfiler.LastReport.Contains("path=Geyser scene=0 selection=0 skipped=0 starts=1 complete=1 zeroHitPasses=1"));
+            _liveHazards = null;
+            p._phaseProfiler.StartWindow(45,200);
+            for (int i = 0; i < 2; i++) { p.RefreshRunSettingHazards(); FinishHazardPass(); }
+            p._phaseProfiler.Stop(245,null,"test");
+            check("missing observation hook re-queries and discloses each fallback", p._nativeHazardQueries == 4 && p._phaseProfiler.LastReport.Contains("initialQueries=0 fallbackQueries=2"));
+            p.ResetHazardIndex(); _liveHazards = p._hazards;
+            DisableBasedOnRunSettings Hazard(RunSettings.SETTINGTYPE setting, string name)
+            {
+                var h = new DisableBasedOnRunSettings {disableIfSettingDisabled = setting};
+                h.gameObject.name = name;
+                return h;
+            }
+            var mushroom = Hazard(RunSettings.SETTINGTYPE.Hazard_ExplodingMushrooms, "Jungle_SporeMushroomExplo");
+            var geyser = Hazard(RunSettings.SETTINGTYPE.Hazard_Geysers, "Geyser");
+            geyser.gameObject.Components.AddRange(new Component[] {new TriggerEvent(), new TimeEvent(), new MultipleGroundPoints()});
+            var eruption = Hazard(RunSettings.SETTINGTYPE.Hazard_Geysers, "Geyser_Eruption");
+            eruption.gameObject.Components.AddRange(geyser.gameObject.Components);
+            var chestHazard = Hazard(RunSettings.SETTINGTYPE.Hazard_TrapChest, "LuggageTrick");
+            var chest = new Luggage {spawnPool = SpawnPool.LuggageBeach};
+            var trapComponent = new Peak.TrickLuggage {statusField = new StatusField()};
+            chest.gameObject.Components.Add(trapComponent);
+            chestHazard.gameObject.Components.AddRange(new Component[] {chest, trapComponent, new SpineCheck()});
+            p._worldHazards = new[] {late, mushroom, geyser, eruption, chestHazard,
+                Hazard(RunSettings.SETTINGTYPE.Hazard_ExplodingMushrooms, "Unrelated"),
+                Hazard(RunSettings.SETTINGTYPE.Hazard_Geysers, "GeyserMissingComponents")};
+            p._selectedSceneTargetTypes.UnionWith(HazardTypes);
+            p.RefreshRunSettingHazards(); FinishHazardPass();
+            check("four selected hazard types preserve their original targets", p.Labels.Count == 4 &&
+                new[] {late.transform,mushroom.transform,geyser.transform,chest.transform}.All(tr => p.Labels.Values.Any(v => v.target == tr)));
+            check("registry and hazard scans reuse the same chest label", p.RefreshLuggageLabel(chest) == LabelOutcome.Reused && p.Labels.Count == 4);
+            p._phaseProfiler.StartWindow(45,300);
+            var interrupted = p._phaseProfiler.Coverage.Begin("boundary-test", true);
+            interrupted.Candidates++;
+            p._phaseProfiler.Coverage.SetContext(2,3);
+            p._phaseProfiler.Coverage.For("boundary-test").End();
+            p._phaseProfiler.Stop(345,null,"test");
+            check("cross-generation partial passes cannot become a complete zero hit", p._phaseProfiler.LastReport.Contains("zeroHitPasses=0 partialEnds=0 interrupted=1") &&
+                p._phaseProfiler.LastReport.Contains("zeroHitPasses=0 partialEnds=1 interrupted=0"));
+            _liveHazards = null;
+            p._selectedSceneTargetTypes.Clear();
+            p.Labels.Clear();
             p._selectedSceneTargetTypes.Add(ThingSceneTargetType.SporeCloud);
             p.RefreshActiveSceneTargets<FakeItem>(ThingSceneTargetType.SporeCloud,x=>allow);
             var sceneLabel=p.Labels.Values.Single();check("scene predicate starts valid",sceneLabel.valid());allow=false;Time.unscaledTime+=0.3f;
             check("existing scene label rechecks additional predicate",!sceneLabel.valid());FakeItems.Clear();
+            p = NewHost("statue");
+            var amulet = new Item { itemID = 101 }; amulet.UIData.itemName = "Healing Amulet";
+            amulet.gameObject.Components.Add(new Peak.AmuletBase { amuletIndex = 2 });
+            var ordinary = new Item { itemID = 102 }; ordinary.UIData.itemName = "Bandages";
+            SingletonAsset<ItemDatabase>.Instance = new ItemDatabase();
+            foreach (var prefab in new[] {amulet, ordinary}) SingletonAsset<ItemDatabase>.Instance.itemLookup[prefab.itemID] = prefab;
+            p._catalog.AddRange(ThingCatalog.Load()); p.BuildCatalogIndexes();
+            p._effectiveScopes = ThingLocationScope.Statue; p._selectedIds.Add(102);
+            check("known ordinary selection skips statue pass", !p.ShouldScanStatues());
+            p._selectedIds.Add(54321); check("unknown custom selection keeps statue pass", p.ShouldScanStatues());
+            p._selectedIds.Clear(); p._selectedIds.Add(101); check("selected amulet enables statue pass", p.ShouldScanStatues());
+            var statue = new Peak.PropSpawner_AmuletStatues(); var prop = new GameObject {name = "Healing"}; prop.transform.parent = statue.transform;
+            var fragment = new FakeItem(); fragment.transform.parent = prop.transform;
+            p.VisitStatueParents(fragment);
+            var statueLabel = p.Labels.Values.Single();
+            check("statue fallback resolves selected catalog amulet", statueLabel.target == fragment.transform && statueLabel.valid());
+            fragment.pickedUp = true; check("picked fragment invalidates statue label", !statueLabel.valid());
+            p.Labels.Clear(); p._visitedStatues.Clear(); p.VisitStatueParents(fragment);
+            check("picked statue skips label construction", p.Labels.Count == 0);
+            fragment.pickedUp = false; p._visitedStatues.Clear(); p.VisitStatueParents(fragment);
+            check("denied statue pickup restores label", p.Labels.Values.Single().valid());
+            prop.transform.parent = null;
+            check("replacing child invalidates old statue label", !statueLabel.valid());
+            var newProp = new GameObject {name = "Unknown"}; newProp.transform.parent = statue.transform;
+            var newFragment = new FakeItem {realItemPrefab = amulet}; newFragment.transform.parent = newProp.transform;
+            p.Labels.Clear(); p._visitedStatues.Clear(); p.VisitStatueParents(newFragment);
+            check("replacement fragment uses its real item without a statue index", p.Labels.Values.Single().target == newFragment.transform);
             p=NewHost("camera");Camera.main=new Camera();var camera=p.GetMainCamera();Camera.main=new Camera();Time.unscaledTime+=0.6f;
             check("same-scene camera replacement is observed",p.GetMainCamera()==Camera.main && p.GetMainCamera()!=camera);
 

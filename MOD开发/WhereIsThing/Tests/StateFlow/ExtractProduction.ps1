@@ -28,11 +28,32 @@ $parts.Add((Read-Body 'WhereIsThingPlugin.Discovery.cs' 'SameClassification'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Discovery.cs' 'PrepareNetworkLabel'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Discovery.cs' 'ReconcileNetworkRecordLabels'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Discovery.cs' 'ProcessClassificationRetries'))
+foreach($name in @('RefreshAmuletStatueLabel','FindAmuletStatueFakeItem','TryGetAmuletStatueItem','TryGetAmuletIndexFromStatue','TryGetAmuletIndexFromName','TryGetAmuletIndex','ShouldScanStatues','GetAmuletStatueLabelName','BuildCatalogIndexes')) {
+    $parts.Add((Read-Body 'WhereIsThingPlugin.SceneDiscovery.cs' $name))
+}
+$parts.Add((Read-Body 'WhereIsThingPlugin.ScenePickups.cs' 'VisitStatueParents'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.SceneDiscovery.cs' 'ProcessSceneDiscovery'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.SceneDiscovery.cs' 'RefreshRegisteredTargets'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.ScenePickups.cs' 'RestartSceneDiscovery'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.ScenePickups.cs' 'CancelPickupPass'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.ScenePickups.cs' 'OnHazardObserved'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.cs' 'HasRunSetting'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'TickPhaseTiming'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'RestartScanTiming'))
+foreach($name in @('DefinitionColorId','ResolveColorIdentity','BuildPaletteIndex','PaletteChanged','UpdateSkyLabels','UpdateSkyLabel','GetSkyDirection','RefreshSkyLabelProjectionAfterGameUpdate','RefreshSkyLabelProjection','SeparateOverlappingSkyLabels','ForgetLabelColor','PumpPaletteChanges')) {
+    $parts.Add((Read-Body 'WhereIsThingPlugin.Palette.cs' $name))
+}
+$parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'UpdatePhaseContext'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.Warnings.cs' 'GetExistingZombieManager'))
+foreach($name in @('TickThreatWarnings','UseWarningPlayer','ResetThreatWarnings','SetThreatWarnings','SetWarningSelection','OnCondorWarningAction','HasNearbyZombie','CacheLavaWarningSound','TryPlayWarningSound','PrepareWarningSound','StopWarningSound')) {
+    $parts.Add((Read-Body 'WhereIsThingPlugin.Warnings.cs' $name))
+}
 $parts.Add((Read-Body 'WhereIsThingPlugin.Discovery.cs' 'RemoveNetworkRecordLabels'))
 $parts.Add('} internal partial class TestPicker {')
 $parts.Add((Read-Body 'ThingPresetPickerWindow.cs' 'Tick'))
 $parts.Add('} internal partial class TestLabelText {')
 $parts.Add((Read-Body 'ThingLabel.cs' 'SetText'))
+$parts.Add((Read-Body 'ThingLabel.cs' 'GetTitleFontSize'))
 $parts.Add('} }')
 $parent=Split-Path -Parent $Destination
 [IO.Directory]::CreateDirectory($parent) | Out-Null

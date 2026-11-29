@@ -1,5 +1,11 @@
 # Memory Index
 
+- WhereIsThing latest local changes and test/deployment state: `mods/WhereIsThing/STATUS.md` and `mods/WhereIsThing/RECENT.md` (2026-11-28 palette UI redesign, luggage grouping, celestial label sizing/projection; validated in isolation, not deployed).
+
+## 2026-11-21　2.0.a 多人扫描复核
+
+[WhereIsThing 两轮多人实测及 WhySoLaggy 会话对照](PLAYTEST_WhereIsThing_WhySoLaggy_2026-11-21.md)；[WhereIsThing 实测版部署状态](mods/WhereIsThing/STATUS.md)。
+
 ## 2026-11-19 2.0.a 实机复核
 
 部署版本正常加载。WhySoLaggy 10 个诊断包均无帧/关键事件丢失，2 包明细丢失共 503 条且精确披露；WhereIsThing 的 Update 常规回调采样均值 0.015 ms/frame。约 5 秒整体尖峰仍未归因，因为本轮 WhereIsThing 阶段计时关闭。另有 Compass 持续空引用异常及多人 RPC/Instantiate/Destroy 洪泛，作为环境因素单独记录。
