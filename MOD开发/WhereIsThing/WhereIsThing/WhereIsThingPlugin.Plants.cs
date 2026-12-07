@@ -40,7 +40,7 @@ namespace WhereIsThing
                 Item captured = carrier;
                 var outcome = AddLabel("item:" + captured.GetInstanceID(), captured.transform,
                     () => ThingCatalog.GetDisplayName(identity, _nameLanguage.Value),
-                    () => IsSelectedGroundItem(captured, identity), colorId: identity.itemID);
+                    () => IsSelectedGroundItem(captured, identity), colorId: identity.itemID, nearestItem: true);
                 row?.Match(outcome);
             }
             row?.End();
@@ -66,7 +66,7 @@ namespace WhereIsThing
             var outcome = AddLabel("plant:" + carrier.GetInstanceID(), carrier.transform,
                 () => ThingCatalog.GetDisplayName(identity, _nameLanguage.Value),
                 () => carrier != null && carrier.gameObject.activeInHierarchy && !carrier.pickedUp &&
-                    (_effectiveScopes & ThingLocationScope.Ground) != 0 && _selectedIds.Contains(identity.itemID), colorId: identity.itemID);
+                    (_effectiveScopes & ThingLocationScope.Ground) != 0 && _selectedIds.Contains(identity.itemID), colorId: identity.itemID, nearestItem: true);
             row?.Match(outcome);
         }
 

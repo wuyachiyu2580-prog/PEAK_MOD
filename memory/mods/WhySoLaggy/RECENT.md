@@ -1,5 +1,9 @@
 # WhySoLaggy Recent
 
+## 2026-12-05　通用帧边界 GC 记录
+
+2.0.a 已安装 1.0.5-dev.20261205.framegc。开启 EnableMemoryMonitor 时，每条 FrameSample 的 FrameGcCollectionsGen0 给出相邻帧边界之间的第 0 代回收次数，缺少连续读数时为空。UnityFrame 可用来关联任何插件记录的 Unity 帧号。此指标覆盖整个进程，独立于扫描功能。108 项测试通过，含 200 FPS 下的 20 秒预录加 60 秒录制。实机待测。重复的包内 WhySoLaggy.dll 已改名为 WhySoLaggy.dll.disabled-framegc-playtest。
+
 ## 2026-11-21　两次多人会话对照
 
 2.0.a 使用 11 月 20 日的诊断构建比对 WhereIsThing 两版。下午会话见到网络超时和秒级 RTT；晚间前台关卡 RTT 最高 136 ms。会话 ID、捕获丢失和插件耗时见[联合实测记录](../../PLAYTEST_WhereIsThing_WhySoLaggy_2026-11-21.md)。

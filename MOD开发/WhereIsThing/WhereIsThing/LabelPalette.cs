@@ -42,7 +42,19 @@ namespace WhereIsThing
     internal sealed class LabelPalette
     {
         internal static readonly string[] Categories = { "Food", "Medicine", "Climbing Gear", "Mobility", "Survival Tools", "Containers", "Luggage", "Lighting", "Navigation", "Special", "Mystical", "Weapons and Explosives", "Creatures", "Hostile Creatures", "Natural Hazards", "Mechanical Traps", "Landmarks", "Player Placed", "Toys and Sports", "Misc" };
-        internal static readonly int[] Swatches = CreateSwatches();
+        internal const int SwatchColumns = 12;
+        internal static readonly int[] Swatches =
+        {
+            // Common colors, followed by four light-to-dark rows with a fixed hue in each column.
+            0xFFFFFF, 0xFFDB6E, 0xFFB04A, 0xFF937B, 0xF7A1C4, 0xD5A3FF, 0x9FDEFF, 0x9AF3F3, 0x7DE0B4, 0x28B5AD, 0x20385A, 0x34373C,
+            // Red, orange, amber, yellow, lime, green, mint, cyan, blue, indigo, violet, rose.
+            0xFFD1D1, 0xFFDBC3, 0xFFE4B0, 0xFFF3AF, 0xE1F7B6, 0xC1F3C6, 0xBDF4E2, 0xBFEDF4, 0xC3E1FF, 0xD2D6FF, 0xE9D0FF, 0xFFD0E7,
+            0xFF7577, 0xFFA366, 0xFFBE58, 0xFCE264, 0xBCEB63, 0x77DC89, 0x68DFBA, 0x69D7E6, 0x75BAFF, 0x969DFF, 0xCA90FF, 0xFF86BF,
+            0xD74450, 0xD97633, 0xC18D24, 0xAD991D, 0x83A83D, 0x419D61, 0x309E83, 0x2B91A4, 0x4388C9, 0x686FC4, 0x9C62C8, 0xCB5890,
+            0x882E3D, 0x89451F, 0x80591F, 0x695F1D, 0x4C681F, 0x265F3E, 0x205D51, 0x205563, 0x284F78, 0x3E477D, 0x5F407F, 0x80365C,
+            // Neutrals and earth tones.
+            0xF2F2F2, 0xD9D9D9, 0xB2B2B2, 0x888888, 0x626262, 0x454545, 0x262626, 0x151515, 0xF3EAD3, 0xD5BE99, 0xA58B68, 0x70563F
+        };
         private static readonly int[][] LegacySchemes =
         {
             Enumerable.Repeat(0xFFFFFF, Categories.Length).ToArray(),
@@ -145,38 +157,5 @@ namespace WhereIsThing
                 if (Recent.Count < 6 && TryRgb(token, out int color) && !Recent.Contains(color)) Recent.Add(color);
         }
 
-        private static int[] CreateSwatches()
-        {
-            var result = new List<int>(72);
-            float[] values = { 1f, .88f, .76f, .64f, .52f };
-            for (int hueIndex = 0; hueIndex < 12; hueIndex++)
-            {
-                float hue = hueIndex / 12f;
-                foreach (float value in values) result.Add(HsvToRgb(hue, .72f, value));
-            }
-            result.AddRange(new[] { 0xFFFFFF, 0xF2F2F2, 0xD9D9D9, 0xBFBFBF, 0xA6A6A6, 0x8C8C8C, 0x737373, 0x595959, 0x404040, 0x262626, 0xF3EAD3, 0xAFA58E });
-            return result.ToArray();
-        }
-
-        private static int HsvToRgb(float hue, float saturation, float value)
-        {
-            float scaled = hue * 6f;
-            int sector = (int)Math.Floor(scaled);
-            float fraction = scaled - sector;
-            float low = value * (1f - saturation);
-            float falling = value * (1f - fraction * saturation);
-            float rising = value * (1f - (1f - fraction) * saturation);
-            float red, green, blue;
-            switch (sector % 6)
-            {
-                case 0: red = value; green = rising; blue = low; break;
-                case 1: red = falling; green = value; blue = low; break;
-                case 2: red = low; green = value; blue = rising; break;
-                case 3: red = low; green = falling; blue = value; break;
-                case 4: red = rising; green = low; blue = value; break;
-                default: red = value; green = low; blue = falling; break;
-            }
-            return ((int)(red * 255f) << 16) | ((int)(green * 255f) << 8) | (int)(blue * 255f);
-        }
     }
 }

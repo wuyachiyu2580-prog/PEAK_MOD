@@ -51,6 +51,7 @@ namespace WhereIsThing
             var label = new ThingLabel(key, _canvas.transform, target, title, valid, position, owner, _labelFont, _labelTitleMaterial, _labelDetailMaterial, _fontSize.Value, colorId, category, sky, skyDirectionProvider);
             label.Tint(_palette.Resolve(colorId, category));
             _labels.Add(key, label);
+            if (_phaseProfiler.Active) _phaseProfiler.Window.LabelsCreated++;
             label.ColorNode = _colorLabels.AddFirst(label);
         }
         private void ForgetLabelColor(ThingLabel label)
@@ -64,10 +65,14 @@ namespace WhereIsThing
         private void ResetPaletteBatch() { _nextColor = null; _colorLabels.Clear(); }
         private void PaletteChanged()
         {
+            using var operation = MeasureOperation("ApplyPalette");
             _nextColor = _colorLabels.First;
             if (_nextColor != null) _phaseProfiler.BeginPaletteChange();
-            _localColors.Value = _palette.Save();
-            if (!Config.SaveOnConfigSet) PersistConfig();
+            using (MeasureOperation("SavePaletteConfig"))
+            {
+                _localColors.Value = _palette.Save();
+                if (!Config.SaveOnConfigSet) PersistConfig();
+            }
             _window?.RefreshColorSwatches();
         }
         private void PumpPaletteChanges()
@@ -86,100 +91,11 @@ namespace WhereIsThing
                 _phaseProfiler.RecordPaletteFrame(_nextColor == null);
             }
         }
-        private void UpdateSkyLabels(Camera camera)
-        {
-            var clock = DayNightManager.instance;
-            bool specialBlend = clock != null && clock.specialDaySunBlend >= 0.5f;
-            UpdateSkyLabel("sky:sun", ThingSceneTargetType.Sun, camera != null && clock != null ? clock.sun : null, specialBlend);
-            UpdateSkyLabel("sky:moon", ThingSceneTargetType.Moon, camera != null && clock != null ? clock.moon : null, specialBlend);
-        }
-        private void UpdateSkyLabel(string key, ThingSceneTargetType type, Light light, bool specialBlend)
-        {
-            _labels.TryGetValue(key, out var current);
-            // The game disables both lights during special-day sky blending. Their
-            // transforms still track celestial directions and remain valid anchors.
-            bool active = _selectedSceneTargetTypes.Contains(type) && light != null && (light.isActiveAndEnabled || specialBlend);
-            if (current != null && (!active || current.Anchor != light.transform)) { RemoveLabel(key); current = null; }
-            if (active && current == null) CreateSkyLabel(key, type, light.transform);
-        }
-        private void CreateSkyLabel(string key, ThingSceneTargetType type, Transform target)
-        {
-            TfaSkyCompatibility.Refresh(DayNightManager.instance);
-            Func<Vector3> skyDirectionProvider = TfaSkyCompatibility.IsAvailable
-                ? (Func<Vector3>)(() => GetSkyDirection(target))
-                : null;
-            CreateColoredLabel(key, target, () => ThingCatalog.GetSceneTargetDisplayName(type, _nameLanguage.Value),
-                () => target != null, null, null, SceneColorId(type), true, skyDirectionProvider);
-        }
-        private Vector3 GetSkyDirection(Transform target)
-        {
-            Vector3 direction = -target.forward;
-            return TfaSkyCompatibility.AdjustDirection(DayNightManager.instance, target, direction);
-        }
-        private void RefreshSkyLabelProjectionAfterGameUpdate()
-        {
-            if (!_displayActive || !_enabled.Value || _canvas == null || _labelFont == null)
-            {
-                return;
-            }
-
-            Camera camera = GetMainCamera();
-            if (camera == null)
-            {
-                return;
-            }
-
-            TfaSkyCompatibility.Refresh(DayNightManager.instance);
-            if (!TfaSkyCompatibility.IsAvailable)
-            {
-                return;
-            }
-
-            UpdateSkyLabels(camera);
-            int width = Screen.width;
-            int height = Screen.height;
-            Vector2 center = new Vector2(width * 0.5f, height * 0.5f);
-            float edge = Mathf.Min(width, height) * 0.42f;
-            Vector3 cameraPosition = camera.transform.position;
-            float maxDistance = _maxDistance.Value;
-            bool showOffscreen = _showOffscreen.Value;
-            RefreshSkyLabelProjection("sky:sun", camera, cameraPosition, maxDistance, showOffscreen, center, edge);
-            RefreshSkyLabelProjection("sky:moon", camera, cameraPosition, maxDistance, showOffscreen, center, edge);
-            SeparateOverlappingSkyLabels();
-        }
-        private void RefreshSkyLabelProjection(string key, Camera camera, Vector3 cameraPosition, float maxDistance,
-            bool showOffscreen, Vector2 center, float edge)
-        {
-            if (!_labels.TryGetValue(key, out var label))
-            {
-                return;
-            }
-
-            if (!label.IsValid || !label.Update(camera, cameraPosition, maxDistance, showOffscreen, center, edge))
-            {
-                RemoveLabel(key);
-            }
-        }
-        private void SeparateOverlappingSkyLabels()
-        {
-            if (_canvas == null || !_labels.TryGetValue("sky:sun", out var sun) ||
-                !_labels.TryGetValue("sky:moon", out var moon) || !sun.IsVisible || !moon.IsVisible)
-            {
-                return;
-            }
-
-            float scale = Mathf.Max(0.01f, _canvas.scaleFactor);
-            float minimumSeparation = (sun.SkyCollisionRadius + moon.SkyCollisionRadius + 12f) * scale;
-            if (SkyLabelLayout.TryComputeOffsets(sun.ScreenPosition, moon.ScreenPosition, minimumSeparation,
-                out var sunOffset, out var moonOffset))
-            {
-                sun.OffsetScreenPosition(sunOffset);
-                moon.OffsetScreenPosition(moonOffset);
-            }
-        }
         private PaletteWindow ColorWindow()
         {
-            if (_paletteWindow == null) _paletteWindow = new PaletteWindow(_canvas.transform, _font, _palette, PaletteChanged);
+            if (_paletteWindow == null) _paletteWindow = new PaletteWindow(_canvas.transform, _font, _palette, PaletteChanged, OperationLoggingEnabled, WriteScanDiagnostic);
+            EnsureLabelFont(false);
+            _paletteWindow.SetPreviewStyle(_labelFont, _labelTitleMaterial);
             _paletteWindow.Owner = _window != null && _window.IsOpen ? _window.InputGroup : null;
             return _paletteWindow;
         }
@@ -199,10 +115,12 @@ namespace WhereIsThing
             def.LuggageMembers.Select(LuggageColorId).ToArray() : new[] { DefinitionColorId(def) };
         private void EditTargetColor(ThingTargetDefinition def)
         {
+            using var operation = MeasureOperation(_paletteWindow == null ? "CreateTargetColorWindow" : "OpenTargetColorWindow");
             ColorWindow().Edit(def.GetDisplayName(_nameLanguage.Value), LabelPalette.Category(def.Category), DefinitionColorIds(def));
         }
         private void EditCategoryColor(string category)
         {
+            using var operation = MeasureOperation(_paletteWindow == null ? "CreateCategoryColorWindow" : "OpenCategoryColorWindow");
             int categoryId = LabelPalette.Category(category);
             ColorWindow().EditCategory(ThingCatalog.GetCategoryDisplay(category, _nameLanguage.Value), categoryId);
         }

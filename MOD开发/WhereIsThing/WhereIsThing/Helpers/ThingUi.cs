@@ -40,7 +40,7 @@ namespace WhereIsThing
         {
             if (allowEditing)
             {
-                return Text("Enable multiple presets to combine their targets. Keep at least one enabled.", "可启用多个预设合并目标，至少保留一个启用。");
+                return Text("Enable presets to combine their targets. Disable all to pause scanning.", "可启用多个预设合并目标，全部关闭即可停止扫描。");
             }
 
             if (usingFallbackPresets)

@@ -66,6 +66,7 @@ namespace WhereIsThing
                 if (!_spikes.Seeded)
                 {
                     using (_phaseProfiler.Measure(SpikeQueryStage))
+                    using (row?.Measure(ScanCoverage.Row.Work.Query) ?? default)
                         _spikes.Seed(FindObjectsByType<Peak.SpikeTrap>(FindObjectsInactive.Include, FindObjectsSortMode.None));
                     if (row != null)
                     {
@@ -80,7 +81,8 @@ namespace WhereIsThing
                 _visitSpike = VisitSpike;
                 _spikeTitle = () => ThingCatalog.GetSceneTargetDisplayName(ThingSceneTargetType.SpikeTrap, _nameLanguage.Value);
             }
-            if (!_spikes.VisitBatch(_visitSpike, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return false;
+            using (row?.Measure(ScanCoverage.Row.Work.Visit) ?? default)
+                if (!_spikes.VisitBatch(_visitSpike, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return false;
             row?.End();
             _spikePassActive = false;
             return true;

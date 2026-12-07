@@ -21,10 +21,13 @@ namespace WhySoLaggy
     }
     internal readonly struct CaptureFrame
     {
-        internal const int PayloadBytes = 192;
+        internal const int PayloadBytes = 200;
         internal readonly CaptureFrameContext Context;
-        internal readonly long Frame, Sequence, WriterDropped, DiskDropped, QueueBytes, CaptureBytes, Omitted, IntervalsOmitted;
+        internal readonly long Frame, Sequence, WriterDropped, DiskDropped, Omitted, IntervalsOmitted;
+        // The writer queue is capped at 4 MiB and the capture budget at 32 MiB.
+        private readonly int queueBytes, captureBytes;
         internal readonly double Time, Duration, Covered, Self;
+        private readonly int? unityFrame, frameGcCollectionsGen0;
         private readonly string timestamp;
         private readonly long utcTicks;
 
@@ -33,8 +36,12 @@ namespace WhySoLaggy
             Context = context; Frame = frame.Frame; Duration = frame.DurationMs; Covered = frame.CoveredMs; Self = frame.SelfMs;
             Time = frame.Time; Sequence = EventCodec.NextSequence(); utcTicks = DateTime.UtcNow.Ticks; timestamp = null;
             WriterDropped = DiagnosticIO.Dropped; DiskDropped = System.Threading.Interlocked.Read(ref StructuredLogger.DiskDropped);
-            QueueBytes = DiagnosticIO.PendingBytes; CaptureBytes = CapturePayloadBudget.Bytes; Omitted = 0;
+            queueBytes = checked((int)DiagnosticIO.PendingBytes);
+            captureBytes = checked((int)CapturePayloadBudget.Bytes);
+            Omitted = 0;
             IntervalsOmitted = frame.IntervalsOmitted;
+            unityFrame = frame.UnityFrame;
+            frameGcCollectionsGen0 = frame.FrameGcCollectionsGen0;
         }
 
         internal StructuredEvent Expand()
@@ -44,9 +51,10 @@ namespace WhySoLaggy
                 {"SchemaVersion",2},{"SessionId",Context.Session},{"CaptureId",Context.Capture},{"RoomEpoch",Context.Epoch},
                 {"Sequence",Sequence},{"MonotonicSeconds",Time},{"AvgFrameMs",Duration},{"CoveredMs",Covered},
                 {"UnattributedMs",Math.Max(0,Duration-Covered)},{"SelfMainMs",Self},{"WriterDropped",WriterDropped},
-                {"DiskDroppedBatches",DiskDropped},{"WriterQueueBytes",QueueBytes},{"CapturePayloadBytes",CaptureBytes},
+                {"DiskDroppedBatches",DiskDropped},{"WriterQueueBytes",(long)queueBytes},{"CapturePayloadBytes",(long)captureBytes},
                 {"MethodRecordOmitted",Omitted},{"SceneState",Context.State},{"Scene",Context.Scene},{"Validity",Context.Validity},
-                {"FrameIntervalsOmitted",IntervalsOmitted},{"HookCoverage",Context.HookCoverage}
+                {"FrameIntervalsOmitted",IntervalsOmitted},{"HookCoverage",Context.HookCoverage},
+                {"UnityFrame",unityFrame},{"FrameGcCollectionsGen0",frameGcCollectionsGen0}
             };
             return new StructuredEvent { Timestamp = timestamp ?? StructuredLogger.StampFromUtcTicks(utcTicks), FrameNumber = Frame, Type = EventType.FrameSample, Fields = fields };
         }
@@ -57,9 +65,13 @@ namespace WhySoLaggy
             Context = context; Frame = e.FrameNumber; Time = time; timestamp = e.Timestamp;
             Duration = Convert.ToDouble(f["AvgFrameMs"]); Covered = Convert.ToDouble(f["CoveredMs"]); Self = Convert.ToDouble(f["SelfMainMs"]);
             Sequence = CaptureFrameContext.Number(f,"Sequence"); WriterDropped = CaptureFrameContext.Number(f,"WriterDropped");
-            DiskDropped = CaptureFrameContext.Number(f,"DiskDroppedBatches"); QueueBytes = CaptureFrameContext.Number(f,"WriterQueueBytes");
-            CaptureBytes = CaptureFrameContext.Number(f,"CapturePayloadBytes"); Omitted = CaptureFrameContext.Number(f,"MethodRecordOmitted");
+            DiskDropped = CaptureFrameContext.Number(f,"DiskDroppedBatches");
+            queueBytes = checked((int)CaptureFrameContext.Number(f,"WriterQueueBytes"));
+            captureBytes = checked((int)CaptureFrameContext.Number(f,"CapturePayloadBytes"));
+            Omitted = CaptureFrameContext.Number(f,"MethodRecordOmitted");
             IntervalsOmitted = CaptureFrameContext.Number(f,"FrameIntervalsOmitted");
+            if (f.TryGetValue("UnityFrame", out var unity) && unity != null) unityFrame = Convert.ToInt32(unity);
+            if (f.TryGetValue("FrameGcCollectionsGen0", out var gc) && gc != null) frameGcCollectionsGen0 = Convert.ToInt32(gc);
         }
     }
     internal sealed class EventRing

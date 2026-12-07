@@ -10,27 +10,33 @@ namespace WhereIsThing
         private readonly TMP_FontAsset font;
         private readonly LabelPalette palette;
         private readonly Action changed;
+        private readonly Func<bool> logOperations;
+        private readonly Action<string> report;
+        private int previewUpdates;
+        private long previewTicks, peakPreviewTicks;
         private readonly RectTransform overlay, panel, canvasRect, editor;
         internal CanvasGroup Owner;
         private readonly Button[] recent = new Button[6];
+        private readonly Button[] swatches = new Button[LabelPalette.Swatches.Length];
+        private RectTransform selectionMark;
         private TMP_InputField hex;
-        private TextMeshProUGUI preview, heading, resetCaption, backgroundCaption;
-        private Image previewBackground;
+        private TextMeshProUGUI heading, resetCaption;
+        private readonly TextMeshProUGUI[] previewNames = new TextMeshProUGUI[3], previewArrows = new TextMeshProUGUI[3];
         private Button apply, cancel;
         private readonly Slider[] channels = new Slider[3];
-        private int background;
         private readonly PaletteEdit edit = new PaletteEdit();
-        private int[] ids;
         private static readonly int[] Backdrops = { 0xDBE1E5, 0x304E3F, 0xAF502A };
         private static string T(string en, string zh) => ThingUi.IsChinese ? zh : en;
         internal static Color32 ToColor(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
         internal bool Open => overlay != null && overlay.gameObject.activeSelf;
 
-        internal PaletteWindow(Transform canvas, TMP_FontAsset font, LabelPalette palette, Action changed)
+        internal PaletteWindow(Transform canvas, TMP_FontAsset font, LabelPalette palette, Action changed, Func<bool> logOperations, Action<string> report)
         {
             this.font = font;
             this.palette = palette;
             this.changed = changed;
+            this.logOperations = logOperations;
+            this.report = report;
             canvasRect = (RectTransform)canvas;
             overlay = Rect(canvas, "LocalLabelColors");
             Stretch(overlay);
@@ -90,7 +96,7 @@ namespace WhereIsThing
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(() => click());
-            caption = value.Length == 0 ? null : Text(rect, value);
+            caption = value == null ? null : Text(rect, value);
             return button;
         }
 
@@ -98,17 +104,14 @@ namespace WhereIsThing
 
         internal void Edit(string name, int category, int[] targetIds)
         {
-            ids = targetIds;
             edit.Begin(palette, category, targetIds);
             overlay.SetAsLastSibling();
             overlay.gameObject.SetActive(true);
             if (Owner != null) Owner.interactable = false;
             UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
-            var size = canvasRect.rect.size;
-            if (size.x <= 0f || size.y <= 0f) size = new Vector2(Screen.width, Screen.height);
-            panel.localScale = Vector3.one * Mathf.Min(1f, Mathf.Min(size.x / 550f, size.y / (panel.sizeDelta.y + 10f)));
+            FitPanel();
             heading.text = name;
-            preview.text = "^  " + name;
+            foreach (var preview in previewNames) preview.text = name;
             resetCaption.text = targetIds == null ? T("Reset category", "恢复类别默认色") : T("Use category color", "跟随类别颜色");
             for (int i = 0; i < recent.Length; i++)
             {
@@ -116,34 +119,45 @@ namespace WhereIsThing
                 if (i < palette.Recent.Count) recent[i].image.color = ToColor(palette.Recent[i]);
             }
             ShowDraft(true);
-            UpdateBackground();
         }
 
         private void BuildEditor()
         {
             heading = Text(Box(editor, "Target", 14, 8, 512, 30), "", 20);
-            var display = Box(editor, "Preview", 14, 42, 326, 44);
-            previewBackground = display.gameObject.AddComponent<Image>();
-            preview = Text(display, "", 20);
-            preview.outlineColor = Color.black;
-            preview.outlineWidth = .12f;
-            Btn(editor, "Backdrop", "", 350, 42, 174, 44, () => { background = (background + 1) % 3; UpdateBackground(); }, out backgroundCaption);
+            string[] captions = { T("Snow", "雪地"), T("Forest", "林地"), T("Lava", "熔岩") };
+            for (int i = 0; i < Backdrops.Length; i++)
+            {
+                int x = 14 + i * 172;
+                Text(Box(editor, "BackdropCaption", x, 39, 166, 21), captions[i], 15);
+                var tile = Box(editor, "Backdrop", x, 62, 166, 59);
+                tile.gameObject.AddComponent<Image>().color = ToColor(Backdrops[i]);
+                var title = previewNames[i] = Text(Box(tile, "Name", 3, 2, 160, 33), "", 21);
+                title.enableAutoSizing = true;
+                title.fontSizeMax = 21f;
+                title.fontSizeMin = 12f;
+                title.textWrappingMode = TextWrappingModes.NoWrap;
+                title.overflowMode = TextOverflowModes.Ellipsis;
+                previewArrows[i] = Text(Box(tile, "Arrow", 0, 33, 166, 24), "^", 22);
+            }
 
             for (int i = 0; i < LabelPalette.Swatches.Length; i++)
             {
                 int color = LabelPalette.Swatches[i];
-                var button = Btn(editor, "Color" + i, "", 14 + i % 12 * 42, 98 + i / 12 * 31, 37, 26, () => SetDraft(color), out _);
+                int row = i / LabelPalette.SwatchColumns;
+                int y = 133 + row * 31 + (row > 0 ? 4 : 0) + (row == 5 ? 4 : 0);
+                var button = swatches[i] = Btn(editor, "Color" + i, null, 14 + i % LabelPalette.SwatchColumns * 42, y, 37, 26, () => SetDraft(color), out _);
                 button.image.color = ToColor(color);
             }
 
-            Text(Box(editor, "RecentLabel", 14, 292, 86, 32), T("Recent", "最近使用"));
+            Text(Box(editor, "RecentLabel", 14, 332, 86, 32), T("Recent", "最近使用"));
             for (int i = 0; i < recent.Length; i++)
             {
                 int index = i;
-                recent[i] = Btn(editor, "Recent" + i, "", 104 + i * 42, 292, 36, 30, () => SetDraft(palette.Recent[index]), out _);
+                recent[i] = Btn(editor, "Recent" + i, null, 104 + i * 42, 332, 36, 30, () => SetDraft(palette.Recent[index]), out _);
             }
+            BuildSelectionMark();
 
-            var field = Box(editor, "Hex", 14, 336, 150, 36);
+            var field = Box(editor, "Hex", 14, 376, 150, 36);
             field.gameObject.AddComponent<Image>().color = ToColor(0x404038);
             var inputText = Text(field, "", 18);
             hex = field.gameObject.AddComponent<TMP_InputField>();
@@ -156,11 +170,11 @@ namespace WhereIsThing
                 if (LabelPalette.TryRgb(value, out int rgb)) SetDraft(rgb, false);
                 else apply.interactable = false;
             });
-            Btn(editor, "MoreColors", T("More colors", "更多颜色"), 174, 336, 154, 36,
+            Btn(editor, "MoreColors", T("More colors", "更多颜色"), 174, 376, 154, 36,
                 () => SetFineExpanded(!fine.gameObject.activeSelf), out _);
-            Btn(editor, "Reset", "", 350, 336, 174, 36, () => { edit.UseInherited(palette); ShowDraft(true); }, out resetCaption);
+            Btn(editor, "Reset", "", 350, 376, 174, 36, () => { edit.UseInherited(palette); ShowDraft(true); }, out resetCaption);
 
-            fine = Box(editor, "RGB", 14, 382, 510, 92);
+            fine = Box(editor, "RGB", 14, 422, 510, 92);
             fine.gameObject.SetActive(false);
             for (int i = 0; i < 3; i++)
             {
@@ -178,10 +192,59 @@ namespace WhereIsThing
         private void SetFineExpanded(bool expanded)
         {
             fine.gameObject.SetActive(expanded);
-            panel.sizeDelta = new Vector2(540f, expanded ? 600f : 470f);
-            float buttonTop = expanded ? 520f : 390f;
+            panel.sizeDelta = new Vector2(540f, expanded ? 596f : 490f);
+            float buttonTop = expanded ? 530f : 428f;
             ((RectTransform)apply.transform).anchoredPosition = new Vector2(96f, -buttonTop);
             ((RectTransform)cancel.transform).anchoredPosition = new Vector2(274f, -buttonTop);
+            FitPanel();
+        }
+
+        private void FitPanel()
+        {
+            var size = canvasRect.rect.size;
+            if (size.x <= 0f || size.y <= 0f) size = new Vector2(Screen.width, Screen.height);
+            panel.localScale = Vector3.one * Mathf.Min(1f, Mathf.Min(size.x / 550f, size.y / (panel.sizeDelta.y + 10f)));
+        }
+
+        internal void SetPreviewStyle(TMP_FontAsset labelFont, Material titleMaterial)
+        {
+            for (int i = 0; i < previewNames.Length; i++)
+            {
+                ApplyPreviewStyle(previewNames[i], labelFont, titleMaterial);
+                ApplyPreviewStyle(previewArrows[i], labelFont, titleMaterial);
+            }
+        }
+
+        private void ApplyPreviewStyle(TextMeshProUGUI text, TMP_FontAsset labelFont, Material titleMaterial)
+        {
+            text.font = labelFont != null ? labelFont : font;
+            if (titleMaterial != null) text.fontSharedMaterial = titleMaterial;
+            else if (text.font != null) text.fontSharedMaterial = text.font.material;
+            text.UpdateMeshPadding();
+        }
+
+        private void BuildSelectionMark()
+        {
+            // Draw one movable tick so every UI font, including CJK fonts, can display it.
+            selectionMark = Rect(editor, "SelectedColor");
+            selectionMark.sizeDelta = new Vector2(18, 16);
+            var backing = selectionMark.gameObject.AddComponent<Image>();
+            backing.color = ToColor(0x242424);
+            backing.raycastTarget = false;
+            AddTickStroke(-3.6f, -1.4f, 6f, -45f);
+            AddTickStroke(2.1f, 0.6f, 11f, 45f);
+            selectionMark.gameObject.SetActive(false);
+        }
+
+        private void AddTickStroke(float x, float y, float length, float angle)
+        {
+            var stroke = Rect(selectionMark, "Tick");
+            stroke.sizeDelta = new Vector2(length, 2.5f);
+            stroke.anchoredPosition = new Vector2(x, y);
+            stroke.localRotation = Quaternion.Euler(0f, 0f, angle);
+            var image = stroke.gameObject.AddComponent<Image>();
+            image.color = Color.white;
+            image.raycastTarget = false;
         }
 
         private Slider Channel(RectTransform parent, int x, int y, int shift)
@@ -209,17 +272,43 @@ namespace WhereIsThing
 
         private void ShowDraft(bool updateHex)
         {
+            bool measure = logOperations();
+            long start = measure ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             int color = edit.Color;
             apply.interactable = true;
-            preview.color = ToColor(color);
+            Color32 tint = ToColor(color);
+            for (int i = 0; i < previewNames.Length; i++)
+            {
+                previewNames[i].color = tint;
+                previewArrows[i].color = tint;
+            }
+            UpdateSelectionMark(color);
             if (updateHex) hex.SetTextWithoutNotify("#" + color.ToString("X6"));
             for (int i = 0; i < channels.Length; i++) channels[i].SetValueWithoutNotify((color >> (16 - 8 * i)) & 255);
+            if (measure)
+            {
+                long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+                previewUpdates++;
+                previewTicks += ticks;
+                peakPreviewTicks = Math.Max(peakPreviewTicks, ticks);
+            }
         }
 
-        private void UpdateBackground()
+        private void UpdateSelectionMark(int color)
         {
-            previewBackground.color = ToColor(Backdrops[background]);
-            backgroundCaption.text = new[] { T("Snow", "雪地"), T("Forest", "林地"), T("Lava", "熔岩") }[background];
+            int index = Array.IndexOf(LabelPalette.Swatches, color);
+            Button match = index >= 0 ? swatches[index] : null;
+            if (match == null)
+            {
+                index = palette.Recent.IndexOf(color);
+                if (index >= 0) match = recent[index];
+            }
+            if (match != null && selectionMark.parent != match.transform)
+            {
+                selectionMark.SetParent(match.transform, false);
+                selectionMark.anchoredPosition = Vector2.zero;
+            }
+            selectionMark.gameObject.SetActive(match != null);
         }
 
         private void Commit()
@@ -232,6 +321,15 @@ namespace WhereIsThing
         internal void Close()
         {
             if (!Open) return;
+            if (previewUpdates > 0)
+            {
+                double scale = 1000d / System.Diagnostics.Stopwatch.Frequency;
+                report(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "PalettePreview endFrame={0} updates={1} totalMs={2:F4} maxMs={3:F4}",
+                    Time.frameCount, previewUpdates, previewTicks * scale, peakPreviewTicks * scale));
+                previewUpdates = 0;
+                previewTicks = peakPreviewTicks = 0;
+            }
             overlay.gameObject.SetActive(false);
             if (Owner != null) Owner.interactable = true;
             Owner = null;

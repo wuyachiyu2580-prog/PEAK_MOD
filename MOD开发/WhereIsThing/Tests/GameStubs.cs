@@ -207,10 +207,12 @@ namespace WhereIsThing
         internal TestSetting<ThingNameLanguage> _nameLanguage=new TestSetting<ThingNameLanguage>();
         internal TestLog _log=new TestLog();
         internal Dictionary<string,(UnityEngine.Transform target,Func<string> title,Func<bool> valid)> Labels=new();
+        private const int NetworkObjectsPerFrame = 128;
+        private const double DiscoveryBudgetMilliseconds = 0.75;
         internal static List<FakeItem> FakeItems=new();
         internal static List<OrbThatMakesYouSleepy> NapberryPlants=new();
         private T[] FindObjectsByType<T>(UnityEngine.FindObjectsSortMode sort)=>FakeItems.Cast<UnityEngine.Component>().Concat(NapberryPlants).OfType<T>().ToArray();
-        private LabelOutcome AddLabel(string key,UnityEngine.Transform target,Func<string> title,Func<bool> valid,Func<UnityEngine.Vector3> position=null, int colorId=-1)
+        private LabelOutcome AddLabel(string key,UnityEngine.Transform target,Func<string> title,Func<bool> valid,Func<UnityEngine.Vector3> position=null, int colorId=-1, bool nearestItem=false)
         { if (Labels.ContainsKey(key)) return LabelOutcome.Reused; Labels[key]=(target,title,valid); return LabelOutcome.Created; }
         private BoundedPhaseProfiler _phaseProfiler=new BoundedPhaseProfiler("Update","Network","Retry","Cleanup","Refresh","Projection");
         private readonly SceneComponentIndex<FakeItem> _testPickups = new();
@@ -224,7 +226,8 @@ namespace WhereIsThing
             while (!RefreshRootPlantFakeItems()) { }
         }
         internal void NewPickup(FakeItem item) => _testPickups.Observe(item);
-        internal void Napberries()=>RefreshNapberryPlants();
+        private OrbThatMakesYouSleepy[] FindNapberryPlants() => NapberryPlants.ToArray();
+        internal void Napberries() { while (!RefreshNapberryPlants()) { } }
         internal void Migrate()=>MigratePickupSelections();
         internal void Chest(Luggage luggage)=>RefreshLuggageLabel(luggage);
     }

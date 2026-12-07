@@ -103,6 +103,8 @@ namespace WhySoLaggy.Tests
                 CoveredMs = 18,
                 SelfMs = 1.25,
                 IntervalsOmitted = 3,
+                UnityFrame = 43,
+                FrameGcCollectionsGen0 = 2,
             };
             var expanded = new CaptureFrame(frame, context).Expand();
 
@@ -114,6 +116,21 @@ namespace WhySoLaggy.Tests
             Assert.AreEqual("Active/Partial", expanded.Fields["HookCoverage"]);
             Assert.AreEqual(3L, expanded.Fields["FrameIntervalsOmitted"]);
             Assert.AreEqual(18d, expanded.Fields["CoveredMs"]);
+            var restored = new CaptureFrame(expanded, frame.Time, context).Expand();
+            Assert.AreEqual(43, restored.Fields["UnityFrame"]);
+            Assert.AreEqual(2, restored.Fields["FrameGcCollectionsGen0"]);
+            expanded.Fields.Remove("FrameGcCollectionsGen0");
+            Assert.IsNull(new CaptureFrame(expanded, frame.Time, context).Expand().Fields["FrameGcCollectionsGen0"]);
+        }
+
+        [TestMethod]
+        public void FrameGcDelta_RequiresTwoContinuousCounterReadings()
+        {
+            Assert.IsNull(FrameCoordinator.FrameCollectionDelta(null, 10));
+            Assert.IsNull(FrameCoordinator.FrameCollectionDelta(10, null));
+            Assert.IsNull(FrameCoordinator.FrameCollectionDelta(10, 4));
+            Assert.AreEqual(0, FrameCoordinator.FrameCollectionDelta(10, 10));
+            Assert.AreEqual(2, FrameCoordinator.FrameCollectionDelta(10, 12));
         }
 
         [TestMethod]

@@ -11,6 +11,7 @@ namespace UnityEngine
         public static float Clamp(float v,float a,float b)=>Math.Min(Math.Max(v,a),b);
         public static float Max(float a,float b)=>Math.Max(a,b);
         public static float Min(float a,float b)=>Math.Min(a,b);
+        public static int Min(int a,int b)=>Math.Min(a,b);
         public static float Round(float value)=>(float)Math.Round(value);
         public static bool Approximately(float a,float b)=>Math.Abs(a-b)<0.00001f;
     }
@@ -120,6 +121,11 @@ namespace WhereIsThing
         public void RefreshColorSwatches(){}
     }
     internal sealed class TestCanvas : Component { public float scaleFactor=1f; }
+    internal static class FontHelper { internal static object GetChineseCapable() => new object(); }
+    internal sealed class ThingPresetPickerWindow : TestPicker
+    {
+        internal ThingPresetPickerWindow(TestCanvas canvas, object font) { }
+    }
     internal partial class TestPicker
     {
         private bool _isOpen;
@@ -132,21 +138,21 @@ namespace WhereIsThing
         private void MaintainCursor(){}
         private void CloseRenameDialog()=>_renameOverlay.activeSelf=false;
         public void Close(){_isOpen=false;CloseRenameDialog();}
-        public void RefreshSettings(ThingLocationScope s,ThingScanMode m,float d,float max,bool owner,ThingMapScope map,bool warnings)=>SettingsRefreshes++;
+        public void RefreshActivePresets(IEnumerable<string> ids) { }
+        public void RefreshSettings(ThingLocationScope s,ThingScanMode m,float d,float max,bool owner,ThingMapScope map,bool warnings,int nearestCount,bool nearestPerItemType)=>SettingsRefreshes++;
     }
     public class ThingLabel
     {
         public string Key;
         public bool IsValid=true;
-        public bool IsVisible;
         public int Updates;
         internal int ColorId, ColorCategory, Rgb = -1;
         internal Transform Anchor;
         internal LinkedListNode<ThingLabel> ColorNode;
-        internal Vector3 ScreenPosition;
-        internal float SkyCollisionRadius=20f;
+        internal Func<string> TitleProvider;
+        internal string Title;
+        internal void RefreshContent() => Title = TitleProvider();
         internal void Tint(int rgb) => Rgb = rgb;
-        internal void OffsetScreenPosition(Vector3 offset) => ScreenPosition += offset;
         internal bool Update(Camera c,Vector3 p,float d,bool offscreen,Vector2 center,float edge,ProjectionProfiler timing = null){Updates++;timing?.PositionDone();return true;}
     }
     internal partial class TestLabelText
@@ -164,7 +170,7 @@ namespace WhereIsThing
         private int CountLines(string value)=>1+(value??"").Count(c=>c=='\n');
         private void SetTextPart(Text text,string value,bool enabled,float y,float height,Vector2 pivot,Vector2 pos)
         {LayoutWrites++;text.text=value;text.height=height;}
-        public void Render(string t,string o,string d,bool above)=>SetText(t,o,d,above);
+        public void Render(string t,string o,string d,bool above, ProjectionProfiler timing = null)=>SetText(t,o,d,above,timing);
         public string Distance=>_mainDistance.text;
         public void InvalidateStyle()=>_hasTextState=false;
     }
@@ -186,21 +192,28 @@ namespace WhereIsThing
             return _worldHazards.OfType<T>().ToArray();
         }
         private const int StatueParentsStage = 30, StatueFragmentStage = 31;
-        private const double DiscoveryBudgetMilliseconds = 0.75;
         private static bool HasObjectNameInHierarchy(Component target, params string[] names) =>
             names.Any(name => target.gameObject.name.Contains(name));
         private static bool HasComponentInHierarchy<T>(Component target) where T : Component => target.GetComponent<T>() != null;
         private static Vector3 GetMultipleGroundPointsPosition(Component target) => target.transform.position;
+        private readonly TestSetting<bool> _scanStallLogging = new();
+        private readonly ScanStallLog _scanStalls = new(_ => { });
         private readonly TestSetting<bool> _phaseTimingOnScan = new(), _debugPhaseTiming = new();
         private readonly TestSetting<int> _debugPhaseTimingSeconds = new() { Value = 45 };
         private readonly List<string> _timingReports = new();
         private Action<string> _phaseTimingOutput;
         private bool _scanKeyTimingActive;
+        private readonly List<string> _diagnosticLines = new();
+        private void WriteScanDiagnostic(string line) => _diagnosticLines.Add(line);
         private void ReportPhaseTiming(string report) => _timingReports.Add(report);
         private int _sceneGeneration;
-        private const int ShareProtocolVersion=2,PresetSchemaVersion=6,SceneDiscoveryStepCount=21;
+        private const int ShareProtocolVersion=2,PresetSchemaVersion=7,SceneDiscoveryStepCount=21,CreateLabelStage=32;
+        private TestSetting<int> _nearestItemCount = new();
+        private TestSetting<bool> _nearestPerItemType = new() { Value = true };
+        private int _emptyPresetHints;
+        private void ShowEmptyPresetHint() => _emptyPresetHints++;
         private const float NetworkDiscoveryInterval=.5f;
-        private const int NetworkObjectsPerFrame=128,ClassificationRetriesPerFrame=32;
+        private const int ClassificationRetriesPerFrame=32;
         private const double ClassificationRetryBudgetMilliseconds=.25;
         private static readonly float[] ClassificationRetryDelays={.05f,.15f,.30f,.50f,1f,2f};
         private const string ShareModePropertyKey="WIT.ShareMode",ShareProtocolPropertyKey="WIT.Protocol",
@@ -245,7 +258,7 @@ namespace WhereIsThing
         private ThingMapScope _observedMapScope;
         private Camera _mainCamera;
         private void RefreshLabels()=>_refreshCount++;
-        private void OpenPresetPicker(){_pickerCount++;_pickerWindow.IsOpen=true;_pickerWindow.RenameOpen=false;}
+        private void OpenPresetPicker(InputDiagnostics timing = null){_pickerCount++;_pickerWindow.IsOpen=true;_pickerWindow.RenameOpen=false;}
         private int _configSaves;
         private void PersistConfig() => _configSaves++;
         private readonly HashSet<ushort> _catalogItemIds = new(), _amuletIds = new();
@@ -258,9 +271,9 @@ namespace WhereIsThing
         private bool IsWithinLabelRange(Transform target)=>true;
         private void UpdateLabelStyleIfChanged(){}
         private bool IsAltHeld()=>Input.Down.Contains(KeyCode.LeftAlt);
-        private void ToggleWindow(){_pickerWindow.IsOpen=!_pickerWindow.IsOpen;}
-        private void ClearLabels(){_clearCount++;_labels.Clear();Labels.Clear();}
-        private void RemoveLabel(string key) { if (_labels.TryGetValue(key,out var label)) { ForgetLabelColor(label); _labels.Remove(key); } }
+        private object _font;
+        private void ClearLabels(){ResetNearestItems();_clearCount++;_labels.Clear();Labels.Clear();}
+        private void RemoveRenderedLabel(string key) { if (_labels.TryGetValue(key,out var label)) { ForgetLabelColor(label); _labels.Remove(key); } }
         private static bool TickPaletteWindow() => false;
         private readonly Dictionary<int,int> _colorAliases = new(), _colorCategories = new();
         private TestSetting<string> _localColors = new();
@@ -269,7 +282,13 @@ namespace WhereIsThing
         private readonly LabelPalette _palette = new();
         private readonly LinkedList<ThingLabel> _colorLabels = new();
         private LinkedListNode<ThingLabel> _nextColor;
-        private void CreateSkyLabel(string key, ThingSceneTargetType type, Transform target) { _labels[key] = new ThingLabel { Key=key, Anchor=target }; }
+        private void CreateColoredLabel(string key, Transform target, Func<string> title, Func<bool> valid,
+            Func<Vector3> position, Func<string> owner, int colorId, bool sky, Func<Vector3> skyDirectionProvider = null)
+        {
+            var label = new ThingLabel { Key=key, Anchor=target, ColorId=colorId, TitleProvider=title };
+            label.RefreshContent();
+            _labels.Add(key, label);
+        }
     private TestCanvas _canvas = new();
         private object _labelFont = new();
         private int _photonSteps;

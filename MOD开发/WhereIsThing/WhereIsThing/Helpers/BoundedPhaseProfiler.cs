@@ -66,6 +66,12 @@ namespace WhereIsThing
         private double started,deadline;
         private bool armed;
         internal bool Active {get;private set;}
+        internal readonly ScanWindow Window = new ScanWindow();
+        private DiagnosticSample memoryAtStart;
+        private long heapAtStart;
+        internal DiagnosticSample LastBuildMemory { get; private set; }
+        internal double LastBuildMs { get; private set; }
+        internal readonly LuggageProfiler Luggage = new LuggageProfiler();
         internal readonly ScanCoverage Coverage = new ScanCoverage();
         internal readonly PhotonBatchProfiler Photon = new PhotonBatchProfiler();
         internal readonly ProjectionProfiler Projection = new ProjectionProfiler();
@@ -107,10 +113,15 @@ namespace WhereIsThing
         }
         internal void StartWindow(double seconds, double now)
         {
+            memoryAtStart = DiagnosticSample.Read();
+            for (int i = 0; i < gc.Length; i++) gc[i] = GC.CollectionCount(i);
+            heapAtStart = GC.GetTotalMemory(false);
             armed = Active = true;
+            Window.Reset();
             Coverage.Start();
             Photon.ResetWindow();
             Projection.ResetWindow();
+            Luggage.Reset();
             thread = Thread.CurrentThread.ManagedThreadId;
             generation++;
             currentFrame = default;
@@ -123,7 +134,6 @@ namespace WhereIsThing
             Array.Clear(total, 0, total.Length);
             Array.Clear(maximum, 0, maximum.Length);
             Array.Clear(peak, 0, peak.Length);
-            for (int i = 0; i < gc.Length; i++) gc[i] = GC.CollectionCount(i);
         }
         internal void Observe(int stage,double milliseconds)
         {
@@ -167,9 +177,15 @@ namespace WhereIsThing
         internal void Stop(double now,Action<string> output,string reason)
         {
             if(!Active)return;Active=false;
+            var buildStart = DiagnosticSample.Read();
+            var windowMemory = buildStart.Since(memoryAtStart);
+            for (int i = 0; i < gc.Length; i++) gc[i] = GC.CollectionCount(i) - gc[i];
+            long heapAtEnd = GC.GetTotalMemory(false);
             var report=new StringBuilder("PhaseTiming schema=1 reason=").Append(reason).Append(" durationSeconds=").Append((now-started).ToString("F3",CultureInfo.InvariantCulture));
             report.Append(" nested=true; do not sum stages; P95UpperMs is a histogram bound; GC deltas are counts, not pause durations.");
-            for(int i=0;i<gc.Length;i++)report.Append(" gc").Append(i).Append('=').Append(GC.CollectionCount(i)-gc[i]);
+            for(int i=0;i<gc.Length;i++)report.Append(" gc").Append(i).Append('=').Append(gc[i]);
+            report.AppendLine().Append("WindowMemory mainThreadAllocBytes=").Append(windowMemory.Bytes)
+                .Append(" managedHeapEstimateStartBytes=").Append(heapAtStart).Append(" managedHeapEstimateEndBytes=").Append(heapAtEnd);
             for(int i=0;i<names.Length;i++)
             {
                 if(counts[i]==0)continue;
@@ -188,10 +204,16 @@ namespace WhereIsThing
             if (paletteChanges != 0 || paletteCompleted != 0 || paletteFrames != 0)
                 report.AppendLine().Append("LabelRecolor changes=").Append(paletteChanges).Append(" completed=").Append(paletteCompleted)
                     .Append(" maxCompletedBatchFrames=").Append(paletteMaxFrames).Append(" unfinishedBatchFrames=").Append(paletteFrames);
+            DiagnosticSample.AppendLegend(report);
             Coverage.Finish(report);
             Photon.AppendReport(report);
             Projection.AppendReport(report);
-            LastReport=report.ToString();output?.Invoke(LastReport);
+            Luggage.AppendReport(report);
+            Window.AppendReport(report);
+            LastReport = report.ToString();
+            LastBuildMemory = DiagnosticSample.Read().Since(buildStart);
+            LastBuildMs = DiagnosticSample.Ms(LastBuildMemory.Ticks);
+            output?.Invoke(LastReport);
         }
     }
 }

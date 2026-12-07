@@ -78,6 +78,7 @@ namespace WhySoLaggy
             "IncomingCommandsSampleCount30s", "IncomingCommandsMin30s", "IncomingCommandsMedian30s", "IncomingCommandsP95_30s", "IncomingCommandsMax30s",
             "OutgoingCommandsSampleCount30s", "OutgoingCommandsMin30s", "OutgoingCommandsMedian30s", "OutgoingCommandsP95_30s", "OutgoingCommandsMax30s",
             "RpcDetailCount", "RpcObjectLookupTotalMs", "RpcObjectLookupMaxMs", "RpcArgumentFormatTotalMs", "RpcArgumentFormatMaxMs", "RpcParameterParseTotalMs", "RpcParameterParseMaxMs",
+            "UnityFrame", "FrameGcCollectionsGen0",
         };
 
         private static readonly object _lock = new object();

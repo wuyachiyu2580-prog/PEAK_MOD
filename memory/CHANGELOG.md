@@ -1,5 +1,11 @@
 # Memory Changelog
 
+## 2026-12-02
+
+- [修改] WhereIsThing 本地预设可全关和删除，新增最近 N 件筛选，含新版色板的开发构建已部署至 2.0.a。
+- [修改] WhereIsThing 已构建新版 72 色色板，RECENT 增加全关预设、删除本地内置预设与最近 N 个物品的调研。
+- [修改] WhereIsThing 日月合并显示已部署到 2.0.a，更新 STATUS、RECENT 与索引。
+
 ## 2026-11-19 2.0.a 实机复核
 
 用户完成部署后的运行。两个目标版本均正常加载；10 个 WhySoLaggy 导出包的帧和关键事件丢失为 0，2 包共 503 条明细丢失有精确统计，最新包包含 `loss-summary.txt`。WhereIsThing PluginProfiler 的 Update 均值为 0.015 ms/frame，但本轮 `PhaseTiming=false`，因此周期尖峰未定位。捕获到 Compass `NullReferenceException` 累计 4,572 次及多人网络洪泛告警，均作为其他 MOD/联机环境因素记录。配置、源码和安装文件未修改。

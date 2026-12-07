@@ -18,10 +18,13 @@ function Read-Body([string]$file,[string]$name,[bool]$type=$false) {
 }
 $parts=[Collections.Generic.List[string]]::new()
 $parts.Add('using System; using System.Linq; using System.Collections.Generic; using UnityEngine; using Photon.Pun; using Stopwatch = System.Diagnostics.Stopwatch; namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {')
-foreach($name in @('Update','BeginScan','SaveLocalPresets','SelectLocalPreset','SelectSharedPreset','CycleLocalScanMode','AdjustLocalDisplayDuration','SetMaxDistance','SetMapScope','SetLocationScope','SetShowOwnerNames','MigratePlacedSceneTargetsToItems','MigratePlacedSceneTarget','SerializeSceneTargetTypes','SerializeLuggageTypes','RefreshActiveSceneTargets','AddSceneLabel','GetMainCamera')) {
+foreach($name in @('Update','ToggleWindow','BeginScan','SaveLocalPresets','SelectLocalPreset','SelectSharedPreset','CycleLocalScanMode','AdjustLocalDisplayDuration','SetMaxDistance','SetMapScope','SetLocationScope','SetShowOwnerNames','MigratePlacedSceneTargetsToItems','MigratePlacedSceneTarget','SerializeSceneTargetTypes','SerializeLuggageTypes','RefreshActiveSceneTargets','AddSceneLabel','GetMainCamera')) {
     $parts.Add((Read-Body 'WhereIsThingPlugin.cs' $name))
 }
 $parts.Add((Read-Body 'WhereIsThingPlugin.cs' 'NetworkObjectRecord' $true))
+foreach($name in @('LoadPresetState','EnsureDefaultLocalPresets','UpsertBuiltInPreset','DeleteLocalPreset','RemoveLabel','SetNearestCount')) {
+    $parts.Add((Read-Body 'WhereIsThingPlugin.cs' $name))
+}
 $parts.Add((Read-Body 'WhereIsThingPlugin.cs' 'NetworkLabelBinding' $true))
 $parts.Add((Read-Body 'WhereIsThingPlugin.cs' 'PlacedTargetRecord' $true))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Discovery.cs' 'SameClassification'))
@@ -40,9 +43,12 @@ $parts.Add((Read-Body 'WhereIsThingPlugin.ScenePickups.cs' 'OnHazardObserved'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.cs' 'HasRunSetting'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'TickPhaseTiming'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'RestartScanTiming'))
-foreach($name in @('DefinitionColorId','ResolveColorIdentity','BuildPaletteIndex','PaletteChanged','UpdateSkyLabels','UpdateSkyLabel','GetSkyDirection','RefreshSkyLabelProjectionAfterGameUpdate','RefreshSkyLabelProjection','SeparateOverlappingSkyLabels','ForgetLabelColor','PumpPaletteChanges')) {
+foreach($name in @('DefinitionColorId','ResolveColorIdentity','BuildPaletteIndex','PaletteChanged','ForgetLabelColor','PumpPaletteChanges')) {
     $parts.Add((Read-Body 'WhereIsThingPlugin.Palette.cs' $name))
 }
+$parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'OperationLoggingEnabled'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'MeasureOperation'))
+$parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'RecordScanRequest'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Diagnostics.cs' 'UpdatePhaseContext'))
 $parts.Add((Read-Body 'WhereIsThingPlugin.Warnings.cs' 'GetExistingZombieManager'))
 foreach($name in @('TickThreatWarnings','UseWarningPlayer','ResetThreatWarnings','SetThreatWarnings','SetWarningSelection','OnCondorWarningAction','HasNearbyZombie','CacheLavaWarningSound','TryPlayWarningSound','PrepareWarningSound','StopWarningSound')) {

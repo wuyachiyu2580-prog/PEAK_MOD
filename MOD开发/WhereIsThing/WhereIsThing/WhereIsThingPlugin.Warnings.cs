@@ -221,11 +221,17 @@ namespace WhereIsThing
             else
             {
                 if (_canvas == null) return;
-                TMP_FontAsset font = _font != null ? _font : FontHelper.GetChineseCapable();
+                TMP_FontAsset font = _font;
+                if (font == null)
+                {
+                    using var operation = MeasureOperation("WarningFontLookup");
+                    font = FontHelper.GetChineseCapable();
+                }
                 if (font == null) { _nextWarningFontTry = now + 1f; return; }
                 _font = font;
                 if (_warningText == null)
                 {
+                    using var operation = MeasureOperation("CreateWarningText");
                     var obj = new GameObject("WhereIsThingThreatWarnings", typeof(RectTransform));
                     obj.transform.SetParent(_canvas.transform, false);
                     _warningText = obj.AddComponent<TextMeshProUGUI>();

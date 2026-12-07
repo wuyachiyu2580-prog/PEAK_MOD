@@ -465,10 +465,15 @@ namespace WhereIsThing
         private void SyncNetworkItem(NetworkObjectRecord record, bool reportScan, PhotonBatchProfiler timing)
         {
             Item item = record.Item;
-            bool skip = item == null || item.gameObject == null || !item.gameObject.activeInHierarchy ||
-                record.PreferPlacedItemLabel || ShouldPreferMobSceneLabel(item);
+            string filter = item == null ? "MissingItem" :
+                item.gameObject == null ? "MissingObject" : !item.gameObject.activeInHierarchy ? "Inactive" :
+                record.PreferPlacedItemLabel ? "PlacedPreferred" : ShouldPreferMobSceneLabel(item) ? "MobPreferred" : null;
             timing?.MarkDetail(PhotonDetail.ItemFilter);
-            if (skip) return;
+            if (filter != null)
+            {
+                timing?.SetItem(item?.GetType(), item == null ? -1 : item.itemID, filter);
+                return;
+            }
 
             Item identity = ThingPickupIdentity.Resolve(item);
             timing?.MarkDetail(PhotonDetail.ItemIdentity);
@@ -484,6 +489,7 @@ namespace WhereIsThing
             {
                 if ((_effectiveScopes & ThingLocationScope.Ground) != 0 && item.itemState == ItemState.Ground && ThingItemTraits.IsReusableGroundItem(item))
                 {
+                    filter = "GroundMatched";
                     string key = "item:" + item.GetInstanceID();
                     var outcome = LabelOutcome.Reused;
                     if (PrepareNetworkLabel(record, key, item.transform, item, identity, false))
@@ -495,6 +501,7 @@ namespace WhereIsThing
                 else if ((_effectiveScopes & ThingLocationScope.Held) != 0 && item.itemState == ItemState.Held &&
                     ShouldShowHeldItem(item))
                 {
+                    filter = "HeldMatched";
                     string key = "held:" + item.GetInstanceID();
                     var outcome = LabelOutcome.Reused;
                     if (PrepareNetworkLabel(record, key, item.transform, item, identity, false))
@@ -504,8 +511,17 @@ namespace WhereIsThing
                             (_effectiveScopes & ThingLocationScope.Held) != 0 && _selectedIds.Contains(identity.itemID); }, identity.itemID);
                     itemRow?.Match(outcome);
                 }
+                else if (timing != null)
+                {
+                    if (item.itemState == ItemState.Ground)
+                        filter = (_effectiveScopes & ThingLocationScope.Ground) == 0 ? "GroundScopeOff" : "GroundNotReusable";
+                    else if (item.itemState == ItemState.Held)
+                        filter = (_effectiveScopes & ThingLocationScope.Held) == 0 ? "HeldScopeOff" : "HeldHidden";
+                    else filter = "OtherState";
+                }
             }
-
+            else filter = "NotSelected";
+            timing?.SetItem(item.GetType(), identity.itemID, filter);
             timing?.MarkDetail(PhotonDetail.ItemLabel);
             Backpack backpack = item as Backpack;
             if (backpack == null) return;
@@ -566,7 +582,7 @@ namespace WhereIsThing
             NetworkLabelBinding binding;
             if (record.LabelBindings.TryGetValue(key, out binding) && binding.Target == target &&
                 ReferenceEquals(binding.Source, source) && binding.Definition == definition && binding.ShowOwner == showOwner)
-                return !_labels.ContainsKey(key);
+                return !_labels.ContainsKey(key) && (_nearestLimit == 0 || !_nearestByKey.ContainsKey(key));
             RemoveLabel(key);
             record.LabelBindings[key] = new NetworkLabelBinding
             {
@@ -582,7 +598,7 @@ namespace WhereIsThing
             record.LabelKeys.Add(key);
             return AddLabel(key, target, titleProvider,
                 delegate { return target != null && target.gameObject != null && target.gameObject.activeInHierarchy &&
-                    (additionalValidity == null || additionalValidity()); }, colorId: colorId);
+                    (additionalValidity == null || additionalValidity()); }, colorId: colorId, nearestItem: true);
         }
 
         private void SyncPlacedTarget(NetworkObjectRecord record, PlacedTargetRecord placed, bool reportScan)
@@ -612,11 +628,11 @@ namespace WhereIsThing
             if (placed.ShowOwner)
             {
                 outcome = AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider,
-                    delegate { return GetOwnerName(placed.OwnerActorNumber, placed.OwnerView); }, colorId);
+                    delegate { return GetOwnerName(placed.OwnerActorNumber, placed.OwnerView); }, colorId, nearestItem: true);
             }
             else
             {
-                outcome = AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider, colorId: colorId);
+                outcome = AddLabel(placed.Key, placed.Target.transform, titleProvider, isValid, placed.PositionProvider, colorId: colorId, nearestItem: true);
             }
             row?.Match(outcome);
         }
@@ -766,6 +782,7 @@ namespace WhereIsThing
             ResetHazardIndex();
             OnCondorSceneChange();
             ResetSpikeIndex();
+            ResetNapberryIndex();
             EndPhotonCoverage(true);
             _photonDiscoveryActive = false;
             _networkObjects.Clear();

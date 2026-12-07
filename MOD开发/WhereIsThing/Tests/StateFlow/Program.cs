@@ -81,15 +81,68 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             check("condor fallback is explicit and discovers new birds", p._nativeCondorQueries == 3 && p.Labels.Count == 1 && p._phaseProfiler.LastReport.Contains("fallbackQueries=2"));
         }
 
+        private static void TestWindowSettings(Action<string, bool> check)
+        {
+            var window = new ScanWindow();
+            var settings = new ScanWindow.Settings();
+            int formatted = 0;
+            for (int i = 0; i < 18; i++)
+            {
+                settings.Nearest = i;
+                for (int sample = 0; sample < 3; sample++)
+                    if (window.NeedsSnapshot(settings))
+                    {
+                        window.SaveSnapshot(i, "presetIds=local");
+                        formatted++;
+                    }
+            }
+            var text = new System.Text.StringBuilder();
+            window.AppendReport(text);
+            check("settings timeline formats each change once and bounds retained rows", formatted == 16 &&
+                text.ToString().Contains("ScanSettings frame=15") && text.ToString().Contains("omittedScanSettings=2"));
+            check("no nearest execution produces no nearest pass summary", !text.ToString().Contains("NearestWindow"));
+            window.Reset();
+            text.Clear();
+            window.AppendReport(text);
+            check("next window forgets settings and omissions", !text.ToString().Contains("ScanSettings") && window.NeedsSnapshot(settings));
+        }
+
         internal static void RunStateFlows(Action<string,bool> check)
         {
             TestCondors(check);
             TestSpikeScan(check);
             TestTimedScanRestart(check);
+            TestWindowSettings(check);
+            TestDiagnosticDetails(check);
+            var scanLog = new List<string>();
+            var trace = new ScanStallLog(scanLog.Add);
+            trace.ObserveState(false, true, false);
+            trace.ObserveState(true, false, false);
+            trace.ObserveState(true, false, false);
+            trace.ObserveState(true, true, true);
+            trace.ObserveState(true, false, false);
+            check("scan logging records each off/on/off state once", scanLog.Count == 3 &&
+                scanLog[0].EndsWith("enabled=False active=False") && scanLog[1].EndsWith("enabled=True active=True") &&
+                scanLog[2].EndsWith("enabled=False active=False"));
+            trace.ObserveState(false, false, false);
+            trace.ObserveState(false, true, true);
+            trace.ObserveState(true, true, true);
+            check("re-enabling scan logging starts with a fresh baseline", scanLog.Count == 5 &&
+                scanLog[3].EndsWith("logging=False") && scanLog[4].EndsWith("enabled=True active=True"));
             TestSkyPalette(check);
+            TestEmptyPresets(check);
+            TestNearestItems(check);
+            TestNapberryIndex(check);
             TestSporeScan(check);
             TestThreatWarnings(check);
             TestWarningSources(check);
+            trace.BeginProjection();
+            GC.Collect(0);
+            System.Threading.Thread.Sleep(60);
+            trace.EndProjection(19);
+            check("a slow projection reports its Unity frame, label count and observed collections",
+                scanLog.Count == 6 && scanLog[5].StartsWith($"SlowProjection frame={Time.frameCount} labels=19 ") &&
+                int.Parse(scanLog[5].Split('=').Last()) >= 1);
             var diagnostic=new BoundedPhaseProfiler("Update","Nested");
             var pending = new BoundedPhaseProfiler("Update");
             int completed = 0;
@@ -136,6 +189,7 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             batches.Mark(PhotonStep.Setup, ms);
             batches.Mark(PhotonStep.Iterator, 2 * ms);
             batches.BeginView();
+            batches.SetItem(typeof(Item), 42, "GroundMatched");
             batches.Mark(PhotonStep.Index, 3 * ms);
             batches.MarkDetail(PhotonDetail.ItemFilter, 3 * ms + ms / 2);
             batches.Mark(PhotonStep.Item, 4 * ms);
@@ -145,6 +199,7 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             if (batches.EndView(15 * ms)) batches.SetLongestView(123, "Backpack");
             batches.Mark(PhotonStep.Iterator, 16 * ms);
             batches.BeginView();
+            batches.SetItem(typeof(Luggage), 99, "PlacedPreferred");
             batches.Mark(PhotonStep.Placed, 17 * ms);
             if (batches.EndView(18 * ms)) batches.SetLongestView(999, "Placed");
             batches.End(19 * ms);
@@ -154,6 +209,9 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             diagnostic.Stop(110, null, "test");
             string batchReport = diagnostic.LastReport;
             check("slow view substeps survive a following shorter view without changing parent totals", batchReport.Contains("viewItemFilterMs=0.5000") && batchReport.Contains("viewBackpackDataMs=2.0000 viewBackpackSlotsMs=8.0000"));
+            string slowView = batchReport.Split('\n').Single(line => line.Contains("PhotonSlowBatch frame=500 "));
+            check("slow view identity and filter stay attached to that view", slowView.Contains("itemType=Item itemId=42 itemFilter=GroundMatched gc0Delta=") && !slowView.Contains("PlacedPreferred"));
+            check("batch without a view does not inherit the previous identity", batchReport.Split('\n').Single(line => line.Contains("PhotonSlowBatch frame=900 ")).Contains("itemType=None itemId=-1 itemFilter=NoView"));
             check("batch preserves the slowest view and its longest substage", batchReport.Contains(
                 "frame=500 processed=2 totalMs=19.0000 longestViewId=123 kind=Backpack viewMs=13.0000 viewStep=Backpack stepMs=10.0000"));
             check("batch stages partition the time across both views", batchReport.Contains(
@@ -161,9 +219,13 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             check("bounded batches retain late worst frame and count displaced records", batchReport.Contains(
                 "frame=900 processed=0") && batchReport.Contains("savedPhotonSlowBatches=32 omittedPhotonSlowBatches=2"));
             check("ordinary batches stay out of the report", !batchReport.Contains("frame=901"));
+            check("Photon window includes all batches and fast paths in its totals",
+                batchReport.Contains("PhotonWindow batches=35 processed=2 totalMs=285.0000") &&
+                batchReport.Contains("ReconcileMs=2.0000 FinishMs=267.0000"));
             diagnostic.StartWindow(45, 111); diagnostic.Stop(112, null, "test");
             check("starting a new window clears Photon records and losses", !diagnostic.LastReport.Contains("PhotonSlowBatch frame=") &&
-                diagnostic.LastReport.Contains("savedPhotonSlowBatches=0 omittedPhotonSlowBatches=0"));
+                diagnostic.LastReport.Contains("savedPhotonSlowBatches=0 omittedPhotonSlowBatches=0") &&
+                diagnostic.LastReport.Contains("PhotonWindow batches=0 processed=0 totalMs=0.0000"));
             var overlap = new BoundedPhaseProfiler("Update", "LabelProjection", "NetworkCleanup", "Scene00Statues");
             overlap.Tick(true, 45, 0, null);
             overlap.Current = new BoundedPhaseProfiler.Context { Frame = 12 };
@@ -357,11 +419,20 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             Input.Down.Add(KeyCode.C);
             p.Update();
             check("scan key starts a local window", p._phaseProfiler.Active && p._timingReports.Count == 0);
+            check("successful scan records preparation and handler time", p._diagnosticLines.Any(line =>
+                line.StartsWith("ScanRequest frame=") && line.Contains("result=started") && line.Contains("beginMs=") && line.Contains("handlerMs=")));
             Time.unscaledTime += 5;
             p.Update();
+            var restarted = p._diagnosticLines.Last(line => line.StartsWith("ScanRequest"));
+            check("restarting records old report flush, new window, context and timer transition independently",
+                restarted.Contains("flushOldWindowMs=") && restarted.Contains("startWindowMs=") && restarted.Contains("contextSnapshotMs=") && restarted.Contains("resumeUpdateScopeMs="));
+            check("first press has no old report flush", p._diagnosticLines.First(line => line.StartsWith("ScanRequest") && line.Contains("startWindowMs=")).Contains("checkOldWindowMs="));
             check("pressing again saves the first window including the scan frame",
                 p._timingReports.Count == 1 && p._timingReports[0].Contains("reason=scan-restarted durationSeconds=5.000") &&
                 p._timingReports[0].Contains("Projection Count=1"));
+            check("restarted short window carries its scan request, preset and actual target ids",
+                p._timingReports[0].Contains("ScanRequest frame=") && p._timingReports[0].Contains("ScanSettings frame=") &&
+                p._timingReports[0].Contains("presetSource=local presetIds=test items=" + root.itemID));
             Input.Down.Clear();
             Time.unscaledTime += 44;
             p.Update();
@@ -389,6 +460,12 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
             p._catalog.Add(new ThingTargetDefinition(new[] { root }));
             p.Update();
             check("empty selection keeps scan inactive", !p._displayActive && p._refreshCount == 0);
+            check("unavailable catalog and empty preset are reported without starting a window",
+                p._diagnosticLines.Any(line => line.Contains("result=catalog-unavailable")) &&
+                p._diagnosticLines.Any(line => line.Contains("result=empty-selection")) && !p._phaseProfiler.Active);
+            check("declined scans contain only work actually executed", p._diagnosticLines.Where(line => line.StartsWith("ScanRequest")).All(line =>
+                line.Contains("beginMs=") && line.Contains("beginMemory{") && !line.Contains("startWindowMs=")));
+            p._pickerWindow = null;
             p._localPresets[0].SelectedItemIds.Add(root.itemID);
             p._selectionDirty = true;
             Input.Down.Add(KeyCode.LeftAlt);
@@ -397,6 +474,13 @@ namespace WhereIsThing { public sealed partial class WhereIsThingPlugin {
                 p._pickerWindow.IsOpen && !p._displayActive && p._refreshCount == 0 && !p._phaseProfiler.Active && p._timingReports.Count == 0);
             Input.Down.Clear();
 
+            check("first Alt+C separates catalog, font, creation and preparation", p._diagnosticLines.Last(line => line.StartsWith("PresetWindowKey")).Contains("action=first-open") &&
+                new[]{"catalogMs=", "fontMs=", "createUIMs=", "preparePresetsMs=", "result=ok"}.All(p._diagnosticLines.Last(line => line.StartsWith("PresetWindowKey")).Contains));
+            p.ToggleWindow(); p.ToggleWindow();
+            check("close and reopen have distinct measured work", p._diagnosticLines.Any(line => line.Contains("action=close-picker") && line.Contains("closeMs=")) &&
+                p._diagnosticLines.Any(line => line.Contains("action=reopen") && !line.Contains("createUIMs=")));
+            p._window.IsOpen = true; p.ToggleWindow();
+            check("Alt+C identifies closing the editor", p._diagnosticLines.Last().Contains("action=close-editor"));
             p=NewHost("menu");p.UpdateRoomState();p._refreshCount=0;p._hideAt=108;p._pickerWindow.IsOpen=true;
             var label=new ThingLabel{Key="moving"};p._labels[label.Key]=label;Time.unscaledTime=105;p.Update();
             check("open picker continues updating label projection",label.Updates==1);

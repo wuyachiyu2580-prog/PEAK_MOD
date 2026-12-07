@@ -42,6 +42,7 @@ namespace WhySoLaggy
         internal string State, Scene;
         internal bool Complete;
         internal int Epoch, IntervalsOmitted;
+        internal int? UnityFrame, FrameGcCollectionsGen0;
         internal List<MethodFrame> Methods = new List<MethodFrame>();
     }
 
@@ -169,7 +170,13 @@ namespace WhySoLaggy
     {
         private struct WhySoLaggyFrameBoundary { }
         private static long started;
-        private static int frameEpoch;
+        private static int frameEpoch, unityFrame;
+        private static int? boundaryGcCount;
+        internal static int? FrameCollectionDelta(int? previous, int? current)
+        {
+            if (!previous.HasValue || !current.HasValue || current.Value < previous.Value) return null;
+            return current.Value - previous.Value;
+        }
         private static double lastCheck;
         private static bool active;
         private static PropertyInfo loading;
@@ -227,6 +234,8 @@ namespace WhySoLaggy
             {
                 if (!active) return;
                 long now = Stopwatch.GetTimestamp();
+                int? currentGcCount = FpsTracker.EnableMemoryMonitor ? (int?)GC.CollectionCount(0) : null;
+                int nextUnityFrame = UnityEngine.Time.frameCount;
                 try
                 {
                     if (started != 0)
@@ -234,6 +243,9 @@ namespace WhySoLaggy
                         var frame = TimingLedger.Seal(DiagnosticContext.Frame, started, now);
                         frame.State = DiagnosticContext.State; frame.Scene = DiagnosticContext.Scene; frame.Epoch = frameEpoch;
                         frame.Complete &= DiagnosticContext.Valid;
+                        frame.UnityFrame = unityFrame;
+                        if (nextUnityFrame == unchecked(unityFrame + 1))
+                            frame.FrameGcCollectionsGen0 = FrameCollectionDelta(boundaryGcCount, currentGcCount);
                         MemoryMetrics.ReadFrame();
                         Completed?.Invoke(frame);
                     }
@@ -247,7 +259,7 @@ namespace WhySoLaggy
                     frameEpoch=DiagnosticContext.RoomEpoch;DiagnosticContext.Valid = true;
                 }
                 catch { DiagnosticContext.Valid = false; }
-                finally { started = now; TimingLedger.Begin(DiagnosticContext.Frame);SelfMetrics.Add("FrameBoundary",DiagnosticClock.Milliseconds(Stopwatch.GetTimestamp()-now)); }
+                finally { unityFrame = nextUnityFrame; boundaryGcCount = currentGcCount; started = now; TimingLedger.Begin(DiagnosticContext.Frame);SelfMetrics.Add("FrameBoundary",DiagnosticClock.Milliseconds(Stopwatch.GetTimestamp()-now)); }
             }
         }
         internal static void Shutdown()

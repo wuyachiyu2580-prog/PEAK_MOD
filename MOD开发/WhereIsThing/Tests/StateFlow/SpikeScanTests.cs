@@ -60,6 +60,42 @@ namespace WhereIsThing
             _liveSpikes = null;
         }
 
+        private static void TestNapberryIndex(Action<string, bool> check)
+        {
+            var p = NewHost("napberry-index");
+            p._selectedSceneTargetTypes.Add(ThingSceneTargetType.NapberryHypnoOrb);
+            p._effectiveScopes = ThingLocationScope.Ground;
+            _liveNapberryPlants = p._napberryPlants;
+            NapberryPlants.Clear();
+            p._phaseProfiler.StartWindow(45, 100);
+            for (int i = 0; i < 10; i++) p.Napberries();
+            p._phaseProfiler.Stop(101, null, "empty");
+            check("empty Napberry scene is scanned once across ten validations",
+                p._phaseProfiler.LastReport.Contains("zeroHitPasses=10") && p._phaseProfiler.LastReport.Contains("initialQueries=1 fallbackQueries=0"));
+            var plant = new OrbThatMakesYouSleepy { fakeBerry = new FakeItem { realItemPrefab = new Item() } };
+            plant.fakeBerry.realItemPrefab.UIData = new UIData { itemName = "Napberry" };
+            plant.gameObject.activeInHierarchy = false;
+            OnNapberryStarted(plant); OnNapberryStarted(plant);
+            p.Napberries();
+            check("inactive late plant stays hidden", p.Labels.Count == 0);
+            plant.gameObject.activeInHierarchy = true;
+            p.Napberries();
+            check("reactivated late plant is discovered once by fruit position", p.Labels.Count == 1 &&
+                p.Labels.Values.Single().target == plant.fakeBerry.transform);
+            p.ResetNapberryIndex();
+            p.Labels.Clear();
+            p.Napberries();
+            check("changing scenes discards previously observed plants", p.Labels.Count == 0);
+            _liveNapberryPlants = null;
+            NapberryPlants.Add(plant);
+            p._phaseProfiler.StartWindow(45, 104);
+            p.Napberries(); p.Napberries();
+            p._phaseProfiler.Stop(106, null, "fallback");
+            check("missing Napberry hook falls back each pass", p.Labels.Count == 1 &&
+                p._phaseProfiler.LastReport.Contains("fallbackQueries=2"));
+            NapberryPlants.Clear();
+        }
+
         private static void TestSpikeScan(Action<string, bool> check)
         {
             var p = NewHost("spikes");
@@ -80,6 +116,10 @@ namespace WhereIsThing
             p._phaseProfiler.Stop(145, null, "test");
             check("234 spike labels span multiple batches and are all reused", yielded && p.Labels.Count == 234 &&
                 p._nativeSpikeQueries == 1 && p._phaseProfiler.LastReport.Contains("created=234 reused=234"));
+            check("indexed spike query and traversal record distinct peak frames",
+                p._phaseProfiler.LastReport.Contains("timedQueries=1 queryMs=") &&
+                p._phaseProfiler.LastReport.Contains("queryPeakFrame=" + Time.frameCount + " queryPeakGc0Delta=") &&
+                p._phaseProfiler.LastReport.Contains("visitPeakFrame=" + Time.frameCount + " visitPeakGc0Delta="));
             for (int i = 0; i < 32; i++) Scan();
             long start = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 64; i++) Scan();
@@ -116,6 +156,14 @@ namespace WhereIsThing
             var text = new StringBuilder(); projection.AppendReport(text);
             check("projection peak reports frame, labels and subdivisions", text.ToString().Contains("ProjectionPeak frame=42 labels=234") &&
                 text.ToString().Contains("validationMs=") && text.ToString().Contains("displayMs="));
+            check("hidden-only projection has no first visible frame", text.ToString().Contains("firstVisibleFrame=-1"));
+            projection.Begin(43, 2);
+            projection.PositionDone(ProjectionProfiler.DisplayMode.Arrow); projection.DisplayDone();
+            projection.PositionDone(ProjectionProfiler.DisplayMode.Name); projection.DisplayDone(); projection.End();
+            text.Clear(); projection.AppendReport(text);
+            check("projection totals distinguish visible modes and retain the first visible frame across frames",
+                text.ToString().Contains("frames=2 firstVisibleFrame=43") && text.ToString().Contains("names=1 nameMs=") &&
+                text.ToString().Contains("arrows=1 arrowMs=") && text.ToString().Contains("hidden=1 hiddenMs="));
             projection.ResetWindow(); text.Clear(); projection.AppendReport(text);
             check("new window clears the projection peak", text.Length == 0);
         }

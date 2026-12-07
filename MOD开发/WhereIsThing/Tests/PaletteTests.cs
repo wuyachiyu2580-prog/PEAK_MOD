@@ -5,26 +5,35 @@ using WhereIsThing;
 
 internal static class PaletteTests
 {
+    private static double Brightness(int rgb)
+    {
+        double Linear(int channel)
+        {
+            double value = (channel & 255) / 255.0;
+            return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4);
+        }
+        return .2126 * Linear(rgb >> 16) + .7152 * Linear(rgb >> 8) + .0722 * Linear(rgb);
+    }
+
     internal static void Run(Action<string, bool> check, List<ThingTargetDefinition> catalog)
     {
         var palette = new LabelPalette();
         int food = LabelPalette.Category("Food");
         check("default colors are white", Enumerable.Range(0, 20).All(index => palette.CategoryColor(index) == 0xFFFFFF));
-        check("expanded quick palette contains more than 24 distinct colors", LabelPalette.Swatches.Length > 24 && LabelPalette.Swatches.Distinct().Count() == LabelPalette.Swatches.Length);
+        var swatches = LabelPalette.Swatches;
+        check("six rows of twelve distinct swatches", LabelPalette.SwatchColumns == 12 && swatches.Length == 72 && swatches.Distinct().Count() == 72);
+        check("the default white is the first quick color", swatches[0] == palette.CategoryColor(food));
+        check("each hue column runs from light to dark", Enumerable.Range(0, 12).All(col => Enumerable.Range(1, 3).All(row =>
+            Brightness(swatches[row * 12 + col]) > Brightness(swatches[(row + 1) * 12 + col]))));
+        // A former quick color is still a valid custom RGB in selections and recent history.
+        var previous = new LabelPalette();
+        previous.Load("v2||42=4747FF|4747FF");
+        check("former quick color persists without palette-index migration", previous.Resolve(42, food) == 0x4747FF && previous.Recent.Single() == 0x4747FF);
         var skyDirection = new UnityEngine.Vector3(0.2f, 0.3f, 1f);
         var skyViewport = SkyDirectionProjection.Project(skyDirection, 60f, 16f / 9f);
         check("sky projection is based on direction angles only", skyViewport.y > 0.5f && skyViewport.x > 0.5f);
-        var commonSunPosition = new UnityEngine.Vector3(960f, 540f, 0f);
-        bool tagsSeparated = SkyLabelLayout.TryComputeOffsets(commonSunPosition, commonSunPosition, 150f,
-            out var sunOffset, out var moonOffset);
-        float separatedX = moonOffset.x - sunOffset.x;
-        float separatedY = moonOffset.y - sunOffset.y;
-        check("overlapping celestial tags receive equal and opposite screen offsets", tagsSeparated &&
-            Math.Abs((float)Math.Sqrt(separatedX * separatedX + separatedY * separatedY) - 150f) < 0.001f &&
-            Math.Abs(sunOffset.x + moonOffset.x) < 0.001f && Math.Abs(sunOffset.y + moonOffset.y) < 0.001f);
-        bool spacedTagsMoved = SkyLabelLayout.TryComputeOffsets(commonSunPosition,
-            new UnityEngine.Vector3(1200f, 540f, 0f), 150f, out _, out _);
-        check("well-separated celestial tags keep their projected positions", !spacedTagsMoved);
+        check("combined Chinese sky title uses a slash", ThingCatalog.GetSkyLabelName(ThingSceneTargetType.Sun, true, ThingNameLanguage.SimplifiedChinese) == "太阳/月亮");
+        check("combined English sky title uses a slash", ThingCatalog.GetSkyLabelName(ThingSceneTargetType.Sun, true, ThingNameLanguage.English) == "Sun/Moon");
 
         palette.Set(true, 0, food, 0x008800);
         palette.Set(false, 123, food, 0x9900FF);

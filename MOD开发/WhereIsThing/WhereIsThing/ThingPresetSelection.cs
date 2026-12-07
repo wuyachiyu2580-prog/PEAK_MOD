@@ -11,8 +11,9 @@ namespace WhereIsThing
             return enabled && inRoom && !offline && !host;
         }
 
-        internal static List<string> Load(string serialized, string legacy, IEnumerable<string> available)
+        internal static List<string> Load(string serialized, string legacy, IEnumerable<string> available, bool allowSavedEmpty = false)
         {
+            if (allowSavedEmpty && string.IsNullOrWhiteSpace(serialized)) return new List<string>();
             var valid = new HashSet<string>(available, StringComparer.Ordinal);
             var result = (serialized ?? string.Empty).Split(',').Select(id => id.Trim())
                 .Where(valid.Contains).Distinct(StringComparer.Ordinal).ToList();
@@ -25,7 +26,6 @@ namespace WhereIsThing
         {
             if (active.Contains(id))
             {
-                if (active.Count <= 1) return false;
                 active.Remove(id);
             }
             else active.Add(id);

@@ -15,12 +15,16 @@ namespace WhereIsThing
             var luggageRow = _phaseProfiler.Coverage.Begin("LuggageRegistry", scanLuggage);
             if (scanLuggage)
             {
+                using var visitCost = luggageRow?.Measure(ScanCoverage.Row.Work.Visit) ?? default;
+                var detail = _phaseProfiler.Active ? _phaseProfiler.Luggage : null;
+                detail?.Begin();
                 foreach (Luggage luggage in Luggage.ALL_LUGGAGE)
                 {
                     if (luggageRow != null) luggageRow.Candidates++;
-                    var outcome = RefreshLuggageLabel(luggage);
+                    var outcome = RefreshLuggageLabel(luggage, detail);
                     if (outcome.HasValue) luggageRow?.Match(outcome.Value);
                 }
+                detail?.End(Time.frameCount);
                 luggageRow?.End();
             }
 
@@ -28,6 +32,7 @@ namespace WhereIsThing
             var zombieRow = _phaseProfiler.Coverage.Begin("MushroomZombie", scanZombies);
             if (scanZombies)
             {
+                using var visitCost = zombieRow?.Measure(ScanCoverage.Row.Work.Visit) ?? default;
                 ZombieManager zombieManager = GetExistingZombieManager();
                 if (zombieManager != null && zombieManager.zombies != null)
                 {
@@ -63,6 +68,7 @@ namespace WhereIsThing
             var ballRow = _phaseProfiler.Coverage.Begin("GhostBall", scanGhostBall);
             if (scanGhostBall)
             {
+                using var visitCost = ballRow?.Measure(ScanCoverage.Row.Work.Visit) ?? default;
                 Peak.GhostBallSpawner spawner = Peak.GhostBallSpawner.Instance;
                 Peak.GhostBall ghostBall = spawner == null ? null : spawner.currentGhostBall;
                 if (ballRow != null && ghostBall != null) ballRow.Candidates++;
@@ -164,7 +170,7 @@ namespace WhereIsThing
                     RefreshActiveSceneTargets<Tornado>(ThingSceneTargetType.Tornado);
                     break;
                 case 10:
-                    RefreshNapberryPlants();
+                    if (!RefreshNapberryPlants()) _sceneDiscoveryStep--;
                     break;
                 case 11:
                     RefreshActiveSceneTargets<ArrowShooter>(ThingSceneTargetType.ArrowShooter);
@@ -216,7 +222,7 @@ namespace WhereIsThing
                 () => statue != null && prop != null && fragment != null && fragment.gameObject.activeInHierarchy &&
                     !fragment.pickedUp && statue.transform.childCount > 0 && statue.transform.GetChild(0) == prop &&
                     fragment.transform.IsChildOf(prop) && _selectedIds.Contains(itemId) &&
-                    (_effectiveScopes & ThingLocationScope.Statue) != 0, colorId: itemId);
+                    (_effectiveScopes & ThingLocationScope.Statue) != 0, colorId: itemId, nearestItem: true);
             row?.Match(outcome);
         }
 

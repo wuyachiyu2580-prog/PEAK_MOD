@@ -29,7 +29,9 @@ internal static class PresetAndTraitTests
             ThingPresetSelection.Load(null, "missing", ids).SequenceEqual(new[] { "first" }));
         check("empty catalog has no fabricated preset", ThingPresetSelection.Load(null, null, Array.Empty<string>()).Count == 0);
         var active = new List<string> { "first" };
-        check("cannot disable final preset", !ThingPresetSelection.Toggle(active, "first") && active.SequenceEqual(new[] { "first" }));
+        check("last local preset can be disabled", ThingPresetSelection.Toggle(active, "first") && active.Count == 0);
+        check("explicit saved empty overrides legacy ID", ThingPresetSelection.Load("", "first", ids, true).Count == 0);
+        ThingPresetSelection.Toggle(active, "first");
         check("enabling preserves existing preset", ThingPresetSelection.Toggle(active, "second") && active.SequenceEqual(new[] { "first", "second" }));
         check("disabling keeps other preset", ThingPresetSelection.Toggle(active, "first") && active.SequenceEqual(new[] { "second" }));
         var a = new ThingPresetDefinition("first", "A");

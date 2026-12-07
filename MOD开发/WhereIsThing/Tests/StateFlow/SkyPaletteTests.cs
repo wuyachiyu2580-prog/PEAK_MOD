@@ -57,32 +57,41 @@ namespace WhereIsThing
             var p=NewHost("sky"); var camera=new Camera(); var clock=DayNightManager.instance=new DayNightManager {sun=new Light(),moon=new Light{isActiveAndEnabled=false}};
             p.UpdateSkyLabels(camera);check("unselected sky is empty",p._labels.Count==0);
             p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Sun);p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Moon);
-            p.UpdateSkyLabels(camera);check("day shows sun only",p._labels.Count==1 && p._labels.ContainsKey("sky:sun"));
+            p._nameLanguage.Value = ThingNameLanguage.SimplifiedChinese;
+            p.UpdateSkyLabels(camera);
+            var sunTag = p._labels[SkyLabelKey];
+            check("day shows sun only", p._labels.Count == 1 && sunTag.Title == "太阳" && sunTag.Anchor == clock.sun.transform);
+            clock.moon.isActiveAndEnabled = true;
+            p.UpdateSkyLabels(camera);
+            check("both lights share one sun anchor and color", p._labels.Count == 1 && p._labels[SkyLabelKey] == sunTag &&
+                sunTag.Title == "太阳/月亮" && sunTag.ColorId == SceneColorId(ThingSceneTargetType.Sun));
+            for (int i = 0; i < 32; i++) p.UpdateSkyLabels(camera);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1024; i++) p.UpdateSkyLabels(camera);
+            check("steady combined sky marker allocates zero managed bytes in fixture", GC.GetAllocatedBytesForCurrentThread() == before);
+            p._selectedSceneTargetTypes.Remove(ThingSceneTargetType.Moon);
+            p.UpdateSkyLabels(camera);
+            check("deselecting the moon immediately restores the existing sun title", p._labels[SkyLabelKey] == sunTag && sunTag.Title == "太阳");
+            p._selectedSceneTargetTypes.Add(ThingSceneTargetType.Moon);
             clock.sun.isActiveAndEnabled=false;clock.moon.isActiveAndEnabled=true;p.UpdateSkyLabels(camera);
-            check("night removes sun and shows moon",p._labels.Count==1 && p._labels.ContainsKey("sky:moon"));
-            var old=p._labels["sky:moon"];clock.moon=new Light();p.UpdateSkyLabels(camera);check("replacement moon binds new transform",old!=p._labels["sky:moon"] && p._labels["sky:moon"].Anchor==clock.moon.transform);
+            var old = p._labels[SkyLabelKey];
+            check("night shows moon title, anchor and color", p._labels.Count == 1 && old.Title == "月亮" &&
+                old.Anchor == clock.moon.transform && old.ColorId == SceneColorId(ThingSceneTargetType.Moon));
+            clock.moon=new Light();p.UpdateSkyLabels(camera);check("replacement moon binds new transform",old!=p._labels[SkyLabelKey] && p._labels[SkyLabelKey].Anchor==clock.moon.transform);
             p.UpdateSkyLabels(null);check("lost camera clears celestial tags",p._labels.Count==0);
             p.UpdateSkyLabels(new Camera());check("new camera recovers the active moon",p._labels.Count==1);
             clock.moon.isActiveAndEnabled=false;p.UpdateSkyLabels(camera);check("disabled lights clear sky",p._labels.Count==0);
-            clock.specialDaySunBlend=1f;p.UpdateSkyLabels(camera);check("special-day blend retains selected sun and moon directions",p._labels.Count==2);
+            clock.specialDaySunBlend=1f;p.UpdateSkyLabels(camera);
+            var combinedTag = p._labels[SkyLabelKey];
+            check("special-day blend with disabled lights shows one combined title",p._labels.Count==1 && combinedTag.Title=="太阳/月亮");
             Camera oldMainCamera=Camera.main;Camera.main=camera;
-            var sunTag=p._labels["sky:sun"];var moonTag=p._labels["sky:moon"];
             p.RefreshSkyLabelProjectionAfterGameUpdate();
-            check("late update reprojects both selected sky tags after game day-night updates",sunTag.Updates==1 && moonTag.Updates==1);
+            check("TFA late update reprojects the single combined label",p._labels.Count==1 && combinedTag.Updates==1);
             Camera.main=oldMainCamera;
-
-            var overlapCenter=new Vector3(960f,540f,0f);
-            sunTag.IsVisible=moonTag.IsVisible=true;
-            sunTag.ScreenPosition=moonTag.ScreenPosition=overlapCenter;
-            p.SeparateOverlappingSkyLabels();
-            check("coincident sun and moon tags separate vertically",sunTag.ScreenPosition.x==moonTag.ScreenPosition.x &&
-                Math.Abs(sunTag.ScreenPosition.y-moonTag.ScreenPosition.y)>=52f);
-            sunTag.ScreenPosition=overlapCenter;
-            moonTag.ScreenPosition=new Vector3(1200f,540f,0f);
-            p.SeparateOverlappingSkyLabels();
-            check("sun and moon tags outside the collision radius retain their positions",
-                sunTag.ScreenPosition.x==overlapCenter.x && moonTag.ScreenPosition.x==1200f);
-            sunTag.IsVisible=moonTag.IsVisible=false;
+            p._selectedSceneTargetTypes.Remove(ThingSceneTargetType.Sun);
+            p.UpdateSkyLabels(camera);
+            check("moon-only selection in special blend uses the moon", p._labels.Count == 1 &&
+                p._labels[SkyLabelKey].Title == "月亮" && p._labels[SkyLabelKey].Anchor == clock.moon.transform);
 
             clock.specialDaySunBlend=0f;p.UpdateSkyLabels(camera);check("leaving special blend clears disabled celestial labels",p._labels.Count==0);
             DayNightManager.instance=null;p.UpdateSkyLabels(camera);check("unloaded manager is tolerated",p._labels.Count==0);

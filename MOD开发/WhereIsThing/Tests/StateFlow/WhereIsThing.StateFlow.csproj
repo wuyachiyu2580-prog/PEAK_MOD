@@ -16,9 +16,12 @@
     <Compile Include="ThreatWarningTests.cs" />
     <Compile Include="../../WhereIsThing/LabelPalette.cs" />
     <Compile Include="../../WhereIsThing/SkyDirectionProjection.cs" />
-    <Compile Include="../../WhereIsThing/SkyLabelLayout.cs" />
+    <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Sky.cs" />
+    <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Nearest.cs" />
     <Compile Include="../../WhereIsThing/TfaSkyCompatibility.cs" />
     <Compile Include="SkyPaletteTests.cs" />
+    <Compile Include="NearestPresetTests.cs" />
+    <Compile Include="DiagnosticDetailTests.cs" />
     <Compile Include="../../WhereIsThing/Helpers/ThreatWarnings.cs" />
     <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Hazards.cs" />
     <Compile Include="../../WhereIsThing/WhereIsThingPlugin.Spores.cs" />
@@ -29,6 +32,12 @@
     <Compile Include="../../WhereIsThing/Helpers/BoundedPhaseProfiler.cs" />
     <Compile Include="../../WhereIsThing/Helpers/PhotonBatchProfiler.cs" />
     <Compile Include="../../WhereIsThing/Helpers/ProjectionProfiler.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/ScanWindow.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/DiagnosticSample.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/NearestDiagnostics.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/LuggageProfiler.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/InputDiagnostics.cs" />
+    <Compile Include="../../WhereIsThing/Helpers/ScanStallLog.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="$(IntermediateOutputPath)ProductionFragments.cs" />
     <Compile Include="../../WhereIsThing/WhereIsThingPlugin.State.cs" />

@@ -1,6 +1,10 @@
 # Memory Index
 
-- WhereIsThing latest local changes and test/deployment state: `mods/WhereIsThing/STATUS.md` and `mods/WhereIsThing/RECENT.md` (2026-11-28 palette UI redesign, luggage grouping, celestial label sizing/projection; validated in isolation, not deployed).
+- WhereIsThing 最近 N 件、全关与删除预设（含 72 色色板）已部署到 2.0.a。安装版本与验证见 [STATUS.md](mods/WhereIsThing/STATUS.md)，行为见 [RECENT.md](mods/WhereIsThing/RECENT.md)。
+
+- WhereIsThing 72 色色板候选与实测状态见 [STATUS.md](mods/WhereIsThing/STATUS.md)，全关预设、删除内置预设与最近 N 个物品的调研见 [RECENT.md](mods/WhereIsThing/RECENT.md)。
+
+- WhereIsThing 日月合并标签及 2.0.a 部署状态（2026-12-02）见 [STATUS.md](mods/WhereIsThing/STATUS.md) 和 [RECENT.md](mods/WhereIsThing/RECENT.md)。
 
 ## 2026-11-21　2.0.a 多人扫描复核
 

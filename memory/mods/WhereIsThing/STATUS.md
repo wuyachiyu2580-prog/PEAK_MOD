@@ -1,5 +1,33 @@
 # WhereIsThing 当前状态
 
+## 2026-12-07　扫描诊断实测版已部署到 2.0.a
+
+版本 `0.2.1-dev.20261207.scandetails`。构建无警告、无错误，228 项逻辑和 332 项状态流检查通过。2.0.a 只有一份启用的 WhereIsThing.dll，DLL SHA-256 为 `76F3EC9AD63A4867FFE0D6FB303306598B950F49A017C54F5DC6CF7BE69109A1`，PDB 为 `912C12B91978FFB0275827CA459C9C2090D6C16F9E610998203E4B1B042EDA30`。两者均已与隔离构建核对。前版 DLL/PDB 备份在 `.build/whereisthing-scandetails-20261207/before-deploy-20261207-204608168/`。实测配置为 `ScanStallLogging=true`、`PhaseTimingOnScan=true`、45 秒、每种最近 2 件。主线程分配计数在游戏内的可用性、实际帧耗和新日志仍待实机验证。字段和测试操作见 [RECENT.md](RECENT.md)。
+
+## 2026-12-06　Alt+C 窗口修复版已部署到 2.0.a
+
+实测版为 `0.2.1-dev.20261206.picker-fix`，DLL SHA-256 为 `DCA75AED6C86271D1BA7A842BD904DE1A8EE4C1BE6D55F05F12E8B59E2B24918`。旧 DLL 和 PDB 备份在 `.build/whereisthing-picker-fix-20261206/before-deploy-20261206-213242708/`。下次进入游戏后可在机场按 Alt+C 检查首次打开、关闭和再次打开。
+
+## 2026-12-06　最近 N 模式与扫描优化实测版
+
+2.0.a 已部署 `0.2.1-dev.20261206.nearest-types`，DLL SHA-256 为 `35F6119E848528CC6D45C64996849ABE52D10F56BE11C6EBECCFFD37F35776A6`，PDB 为 `F31A5B845FD5865FD7B5EA52EFE740F57D34F0E492C0DD15377C18F3F4988155`。旧 DLL、PDB 和配置备份位于 `.build/whereisthing-nearest-types-20261206/before-deploy-20261206-170227416/`。实测配置已核对为 `NearestPerItemType=true`、`NearestItemCount=0`。228 项逻辑、314 项状态流检查通过，待实机对照。功能和字段见 [RECENT.md](RECENT.md)。
+
+## 2026-12-05　分阶段诊断版已部署到 2.0.a
+
+实测 profile 当前加载的目标版本为 `0.2.1-dev.20261205.scanphases`，插件目录只有一份启用的 WhereIsThing.dll。DLL SHA-256 为 `22002FB017A7990E1B9A713E608C73CF7B9CE6D52329D33C96755AAFA03F1FC5`，PDB 为 `8A923762DB445EF8B30F083E3B77B9667831DE3A9130841416298610E2C85F1F`。两个文件均与隔离构建产物一致。上一版备份在 `.build/whereisthing-scanphases-20261205/before-deploy-20261205-233624233/`。228 项逻辑回归和 306 项状态流检查通过。待验证实际游玩时的扫描阶段耗时，以及多人共享收发。字段与采集方式见 [RECENT.md](RECENT.md)。
+
+## 2026-12-02　预设全关、删除与最近 N 件已部署到 2.0.a
+
+实测目录已安装 0.2.1-dev.20261202.nearest，包含上一版 72 色色板。DLL 与构建产物 SHA-256 均为 92C9EAEE05520E779B9E0F9761498D27EA2217F49E300DACAAE93CA704D2B40D。旧 DLL/PDB 已备份至 .build/whereisthing-nearest-20261202/before-deploy-20261202-212807093/。Release 构建零警告零错误，228 项逻辑与 290 项状态流检查通过。待实机复核 Alt+C、全关提示、客机切换和密集场景帧时间。
+
+## 2026-12-02　Alt+C 色板候选已构建，待部署实机
+
+开发构建 0.2.1-dev.20261202.palette 在 .build/whereisthing-palette-20261202/。72 个预置 RGB 依次为常用 12 色、12 色系各 4 档、中性及大地 12 色。选中色块带勾，同屏的雪地、林地、熔岩预览使用标签字体和标题材质绘制名称与箭头。修复空标题按钮的文字组件缺失。227 项逻辑、272 项状态流检查通过，Release 构建零警告零错误，DLL SHA-256 为 3F22744360A6A04BE0597A19AEB1235B77F9C33865D99BA889CD2FA18FB44457。检查时 PEAK 正在运行，2.0.a 仍安装 sun-moon 构建。退出后部署，再实测类别和物品编辑、三底色、勾号、HEX/RGB、恢复和取消。
+
+## 2026-12-02　日月合并标签已部署到 2.0.a
+
+当太阳和月亮都已勾选且均符合显示条件时，扫描显示单个“太阳/月亮”（英文 Sun/Moon），方向、箭头和颜色取太阳。只符合其中一个时显示对应天体。特殊昼夜混合与 TFA 晚帧投影使用同一标签。开发版 0.2.1-dev.20261202.sun-moon 通过 224 项逻辑和 272 项状态流检查，Release 构建零警告零错误。2.0.a 安装的 DLL 与构建产物 SHA-256 均为 01661BBDFC7937397ED5BFA14F81A84048E8089D7356E943B07EB941FEFA8348。待实机复核同时出现时的文字和屏外箭头。
+
 ## 2026-11-29　TFA 相机视场关系与日月标签避让已部署到 2.0.a，待实机复核
 
 检查 TFA 3.2.3 的 `FinalAscentSizeLook`：仅在角色缩放状态变化时修改主相机 FOV 和近裁剪面，不缩放 WhereIsThing 的 Overlay 文本。普通物品标签锚点仍用 `WorldToScreenPoint`，因此 TFA FOV 会改变锚点在屏幕上的位置和场景物体的视角大小，不会按距离缩小标签字形。`ThingLabel` 使用固定 Overlay 字号，TMP 自动缩字只会在文本宽度超过标签框时适配内容。

@@ -34,11 +34,25 @@ namespace WhereIsThing
         private Action<bool> _setThreatWarnings;
         private readonly Slider _maxDistanceSlider;
         private readonly TextMeshProUGUI _maxDistanceText;
+        private readonly TMP_InputField _nearestInput;
+        private readonly TextMeshProUGUI _nearestCaption;
+        private Action<int> _setNearestCount;
+        private int _nearestCount;
+        private bool _nearestPerItemType;
         private readonly TextMeshProUGUI _mapScopeText;
         private ThingMapScope _mapScope;
         private Action<ThingMapScope> _setMapScope;
         private readonly Dictionary<ThingLocationScope, Toggle> _scopeToggles = new Dictionary<ThingLocationScope, Toggle>();
         private readonly List<ThingPresetDefinition> _presets = new List<ThingPresetDefinition>();
+        private sealed class PresetRow
+        {
+            internal string Id, Name;
+            internal Image Background;
+            internal TextMeshProUGUI NameText, UseText;
+            internal bool Active;
+        }
+
+        private readonly List<PresetRow> _rows = new List<PresetRow>();
         private GameObject _renameOverlay;
         private TMP_InputField _renameInput;
         private TextMeshProUGUI _renameTitleText;
@@ -76,6 +90,7 @@ namespace WhereIsThing
             _font = font;
 
             _root = CreateRect("WhereIsThingPresetPickerOverlay", canvas.transform);
+            _root.SetActive(false);
             Stretch(_root.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f);
             Image overlay = _root.AddComponent<Image>();
             overlay.color = new Color(0f, 0f, 0f, 0.54f);
@@ -101,8 +116,7 @@ namespace WhereIsThing
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -42f), new Vector2(-22f, -8f), false, true);
             _subtitleText = CreateText(panel.transform, "Subtitle", string.Empty, 12f, TextAlignmentOptions.Left,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(22f, -72f), new Vector2(-22f, -40f), true, true);
-            _shareModeText = CreateButton(panel.transform, "ShareMode", new Vector2(22f, -88f), new Vector2(232f, 38f), string.Empty, CycleShareModeInternal);
-            _shareModeButton = _shareModeText.GetComponentInParent<Button>();
+            _shareModeText = CreateButton(panel.transform, "ShareMode", new Vector2(22f, -88f), new Vector2(232f, 38f), string.Empty, CycleShareModeInternal, out _shareModeButton);
             _newButton = CreateActionButton(panel.transform, "New", ThingUi.NewPreset(), new Vector2(264f, -88f), new Vector2(150f, 38f), CreatePresetInternal, false);
             CreateActionButton(panel.transform, "Close", ThingUi.Close(), new Vector2(-22f, 18f), new Vector2(140f, 38f), Close, true);
 
@@ -145,7 +159,7 @@ namespace WhereIsThing
 
             _settingsTitleText = CreateText(panel.transform, "SettingsTitle", ThingUi.LocalScanSettings(), 13f, TextAlignmentOptions.Left,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(22f, 98f), new Vector2(-22f, 122f), false, true);
-            _scanModeText = CreateButton(panel.transform, "ScanMode", new Vector2(22f, 52f), new Vector2(196f, 36f), string.Empty, CycleScanModeInternal);
+            _scanModeText = CreateButton(panel.transform, "ScanMode", new Vector2(22f, 52f), new Vector2(196f, 36f), string.Empty, CycleScanModeInternal, out _);
             _durationMinusButton = CreateActionButton(panel.transform, "DurationMinus", ThingUi.TimeMinus(), new Vector2(228f, 52f), new Vector2(36f, 36f), delegate { AdjustDurationInternal(-1); }, false);
             _durationText = CreateText(panel.transform, "DurationText", string.Empty, 13f, TextAlignmentOptions.Center,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(270f, 52f), new Vector2(350f, 88f), false, true);
@@ -177,12 +191,11 @@ namespace WhereIsThing
             _ownerNamesToggle = CreateInlineBoolToggle(scopeOptions.transform, "OwnerNames", ThingUi.PlayerNames(),
                 0.8f, 1f, SetOwnerNamesInternal);
 
-            CreateRenameDialog();
             _mapScopeText = CreateButton(panel.transform, "MapScope", new Vector2(22f, 132f),
                 new Vector2(310f, 34f), string.Empty, delegate
                 {
                     _setMapScope?.Invoke(_mapScope == ThingMapScope.CurrentSegment ? ThingMapScope.WholeMap : ThingMapScope.CurrentSegment);
-                });
+                }, out _);
             RectTransform mapScopeRect = _mapScopeText.transform.parent.GetComponent<RectTransform>();
             SetOptionsColumn(mapScopeRect, 0f, 0.40f, 22f);
 
@@ -192,7 +205,31 @@ namespace WhereIsThing
             _threatWarningsToggle = CreateInlineBoolToggle(alertRow.transform, "ThreatWarnings", ThingUi.ThreatWarnings(),
                 0f, 1f, value => _setThreatWarnings?.Invoke(value));
 
-            _root.SetActive(false);
+            GameObject nearestRow = CreateRect("NearestItems", panel.transform);
+            SetOptionsColumn(nearestRow.GetComponent<RectTransform>(), 0.62f, 1f, 5f);
+            _nearestCaption = CreateText(nearestRow.transform, "Label", string.Empty, 13f, TextAlignmentOptions.Left,
+                Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-51f, 0f), true, true);
+            GameObject countBox = CreateRect("Count", nearestRow.transform);
+            var countRect = countBox.GetComponent<RectTransform>();
+            countRect.anchorMin = new Vector2(1f, 0f);
+            countRect.anchorMax = Vector2.one;
+            countRect.offsetMin = new Vector2(-48f, 1f);
+            countRect.offsetMax = new Vector2(0f, -1f);
+            countBox.AddComponent<Image>().color = new Color(0.15f, 0.16f, 0.15f, 1f);
+            var countText = CreateText(countBox.transform, "Value", string.Empty, 15f, TextAlignmentOptions.Center,
+                Vector2.zero, Vector2.zero, Vector2.one, new Vector2(3f, 0f), new Vector2(-3f, 0f), false, true);
+            _nearestInput = countBox.AddComponent<TMP_InputField>();
+            _nearestInput.textViewport = countRect;
+            _nearestInput.textComponent = countText;
+            _nearestInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+            _nearestInput.characterLimit = 3;
+            _nearestInput.onEndEdit.AddListener(value =>
+            {
+                if (int.TryParse(value, out int n)) _nearestCount = Mathf.Clamp(n, 0, WhereIsThingPlugin.NearestItemMaximum);
+                _nearestInput.SetTextWithoutNotify(_nearestCount.ToString());
+                _setNearestCount?.Invoke(_nearestCount);
+            });
+
         }
 
         private static void SetOptionsColumn(RectTransform row, float left, float right, float inset)
@@ -220,8 +257,8 @@ namespace WhereIsThing
                 else if (parent == "Save") text.text = ThingUi.Save();
                 else if (parent == "NameInput" && text.name == "Placeholder") text.text = ThingUi.PresetNamePlaceholder();
             }
-            _renameTitleText.text = ThingUi.RenamePresetTitle();
-            if (!string.IsNullOrEmpty(_renameErrorText.text)) _renameErrorText.text = ThingUi.PresetNameRequired();
+            if (_renameTitleText != null) _renameTitleText.text = ThingUi.RenamePresetTitle();
+            if (_renameErrorText != null && !string.IsNullOrEmpty(_renameErrorText.text)) _renameErrorText.text = ThingUi.PresetNameRequired();
             foreach (var entry in _scopeToggles)
             {
                 var label = entry.Value.GetComponentInChildren<TextMeshProUGUI>();
@@ -241,10 +278,11 @@ namespace WhereIsThing
             Action<ThingPresetShareMode> setShareMode,
             Action<ThingLocationScope, bool> setScope, Action cycleScanMode, Action<int> adjustDisplayDuration,
             Action<bool> setShowOwnerNames, Action<float> setMaxDistance,
-            ThingMapScope mapScope, Action<ThingMapScope> setMapScope, bool threatWarnings, Action<bool> setThreatWarnings)
+            ThingMapScope mapScope, Action<ThingMapScope> setMapScope, bool threatWarnings, Action<bool> setThreatWarnings,
+            int nearestCount, Action<int> setNearestCount, bool nearestPerItemType, InputDiagnostics keyTiming = null)
         {
             _presets.Clear();
-            _presets.AddRange((presets ?? Enumerable.Empty<ThingPresetDefinition>()).Where(preset => preset != null).Select(preset => preset.Clone()).ToList());
+            _presets.AddRange((presets ?? Enumerable.Empty<ThingPresetDefinition>()).Where(preset => preset != null).Select(preset => preset.Clone()));
             _activePresetIds.Clear();
             _activePresetIds.UnionWith(activePresetIds ?? Enumerable.Empty<string>());
             _allowEditing = allowEditing;
@@ -268,6 +306,9 @@ namespace WhereIsThing
             _adjustDisplayDuration = adjustDisplayDuration;
             _setShowOwnerNames = setShowOwnerNames;
             _setMaxDistance = setMaxDistance;
+            _nearestCount = nearestCount;
+            _setNearestCount = setNearestCount;
+            _nearestPerItemType = nearestPerItemType;
             _mapScope = mapScope;
             _setMapScope = setMapScope;
             _setThreatWarnings = setThreatWarnings;
@@ -277,13 +318,15 @@ namespace WhereIsThing
                 _previousCursorVisible = Cursor.visible;
                 _previousCursorLockState = Cursor.lockState;
             }
-            _isOpen = true;
-            _root.SetActive(true);
             CloseRenameDialog();
-            RegisterCursorWindow();
-            MaintainCursor();
+            keyTiming?.Step("presetRows");
             RebuildRows();
+            keyTiming?.Step("settings");
             RebuildSettings();
+            keyTiming?.Step("activate");
+            _root.SetActive(true);
+            _isOpen = true;
+            MaintainCursor();
         }
 
         public void Tick()
@@ -337,6 +380,7 @@ namespace WhereIsThing
 
         private void RebuildRows()
         {
+            _rows.Clear();
             foreach (Transform child in _content)
             {
                 UnityEngine.Object.Destroy(child.gameObject);
@@ -363,8 +407,10 @@ namespace WhereIsThing
         }
 
         public void RefreshSettings(ThingLocationScope scopes, ThingScanMode scanMode, float duration,
-            float maxDistance, bool showOwnerNames, ThingMapScope mapScope, bool threatWarnings)
+            float maxDistance, bool showOwnerNames, ThingMapScope mapScope, bool threatWarnings, int nearestCount, bool nearestPerItemType)
         {
+            _nearestPerItemType = nearestPerItemType;
+            _nearestCount = nearestCount;
             _scopes = scopes;
             _scanMode = scanMode;
             _displayDuration = Mathf.Clamp(duration, 2f, 60f);
@@ -378,6 +424,10 @@ namespace WhereIsThing
         private void RebuildSettings()
         {
             _isRebuilding = true;
+            _nearestCaption.text = _nearestPerItemType
+                ? ThingUi.Text("N per type (0 = all)", "每种最近 N 件（0 不限）")
+                : ThingUi.Text("N total (0 = all)", "合计最近 N 件（0 不限）");
+            if (!_nearestInput.isFocused) _nearestInput.SetTextWithoutNotify(_nearestCount.ToString());
             _settingsTitleText.text = ThingUi.LocalScanSettings();
             _scanModeText.text = ThingUi.ScanModeLabel(_scanMode, _displayDuration);
             _durationText.text = string.Format("{0:0}s", _displayDuration);
@@ -406,10 +456,10 @@ namespace WhereIsThing
             element.minHeight = _allowEditing ? 82f : 70f;
             element.preferredHeight = element.minHeight;
             Image background = row.AddComponent<Image>();
-            background.color = active ? new Color(0.22f, 0.22f, 0.16f, 1f) : new Color(0.12f, 0.12f, 0.1f, 1f);
+            background.color = PresetRowColor(active);
 
-            int actionCount = 2 + (_allowEditing && !builtIn ? 3 : 0);
-            float actionWidth = 140f + (_allowEditing && !builtIn ? 188f : 0f) +
+            int actionCount = 2 + (_allowEditing ? 1 : 0) + (_allowEditing && !builtIn ? 2 : 0);
+            float actionWidth = 140f + (_allowEditing ? 60f : 0f) + (_allowEditing && !builtIn ? 128f : 0f) +
                 Mathf.Max(0, actionCount - 1) * 4f;
 
             GameObject info = CreateRect("Info", row.transform);
@@ -418,7 +468,8 @@ namespace WhereIsThing
             infoRect.anchorMax = Vector2.one;
             infoRect.offsetMin = new Vector2(24f, 8f);
             infoRect.offsetMax = new Vector2(-(actionWidth + 32f), -8f);
-            CreateText(info.transform, "Name", (active ? "● " : string.Empty) + ThingPresetFactory.GetDisplayName(preset), 15f, TextAlignmentOptions.Left,
+            string displayName = ThingPresetFactory.GetDisplayName(preset);
+            var nameText = CreateText(info.transform, "Name", (active ? "● " : string.Empty) + displayName, 15f, TextAlignmentOptions.Left,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -28f), Vector2.zero, false, true);
             CreateText(info.transform, "Summary", _summaryProvider == null ? string.Empty : _summaryProvider(preset), 12f, TextAlignmentOptions.Left,
                 Vector2.zero, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -30f), true, true);
@@ -437,7 +488,7 @@ namespace WhereIsThing
             actionLayout.childForceExpandWidth = false;
             actionLayout.childForceExpandHeight = false;
             actionLayout.childAlignment = TextAnchor.MiddleRight;
-            CreateLayoutButton(actions.transform, "Use", _allowEditing ? ThingUi.Enable(active) : ThingUi.Use(active), 80f, delegate
+            var useText = CreateLayoutButton(actions.transform, "Use", _allowEditing ? ThingUi.Enable(active) : ThingUi.Use(active), 80f, delegate
             {
                 if (_usePreset != null)
                 {
@@ -460,11 +511,35 @@ namespace WhereIsThing
                         delegate { OpenRenameDialog(preset); });
                     CreateLayoutButton(actions.transform, "Publish", preset.Published ? ThingUi.Hide() : ThingUi.Publish(), 60f,
                         delegate { InvokeAndRefresh(_togglePublished, preset.Id); });
+                }
+                if (_allowEditing)
+                {
                     CreateLayoutButton(actions.transform, "Delete", ThingUi.Delete(), 60f,
                         delegate { InvokeAndRefresh(_deletePreset, preset.Id); });
                 }
             }
+            _rows.Add(new PresetRow { Id = preset.Id, Name = displayName, Background = background,
+                NameText = nameText, UseText = useText, Active = active });
         }
+
+        internal void RefreshActivePresets(IEnumerable<string> ids)
+        {
+            if (!_isOpen) return;
+            _activePresetIds.Clear();
+            _activePresetIds.UnionWith(ids);
+            foreach (var row in _rows)
+            {
+                bool active = _activePresetIds.Contains(row.Id);
+                if (row.Active == active) continue;
+                row.Active = active;
+                row.Background.color = PresetRowColor(active);
+                row.NameText.text = (active ? "● " : string.Empty) + row.Name;
+                row.UseText.text = _allowEditing ? ThingUi.Enable(active) : ThingUi.Use(active);
+            }
+        }
+
+        private static Color PresetRowColor(bool active) =>
+            active ? new Color(0.22f, 0.22f, 0.16f, 1f) : new Color(0.12f, 0.12f, 0.1f, 1f);
 
         private void CreateRenameDialog()
         {
@@ -526,6 +601,7 @@ namespace WhereIsThing
                 return;
             }
 
+            if (_renameOverlay == null) CreateRenameDialog();
             _renamingPresetId = preset.Id;
             _renameTitleText.text = ThingUi.RenamePresetTitle();
             _renameInput.text = preset.Name ?? string.Empty;
@@ -811,27 +887,17 @@ namespace WhereIsThing
                 Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.one, Vector2.zero, Vector2.zero, false, true);
         }
 
-        private TextMeshProUGUI CreateButton(Transform parent, string name, Vector2 position, Vector2 size, string text, UnityAction action, bool anchorRight = false)
+        private TextMeshProUGUI CreateButton(Transform parent, string name, Vector2 position, Vector2 size, string text, UnityAction action, out Button button)
         {
             GameObject buttonObject = CreateRect(name, parent);
             RectTransform rect = buttonObject.GetComponent<RectTransform>();
-            if (anchorRight)
-            {
-                rect.anchorMin = new Vector2(1f, 1f);
-                rect.anchorMax = new Vector2(1f, 1f);
-                rect.sizeDelta = size;
-                rect.anchoredPosition = new Vector2(position.x + size.x, position.y - size.y * 0.5f);
-            }
-            else
-            {
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(0f, 1f);
-                rect.sizeDelta = size;
-                rect.anchoredPosition = position + new Vector2(size.x * 0.5f, -size.y * 0.5f);
-            }
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position + new Vector2(size.x * 0.5f, -size.y * 0.5f);
             Image image = buttonObject.AddComponent<Image>();
             image.color = new Color(0.2f, 0.2f, 0.18f, 1f);
-            Button button = buttonObject.AddComponent<Button>();
+            button = buttonObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(action);
             return CreateText(buttonObject.transform, "Text", text, 12f, TextAlignmentOptions.Center,

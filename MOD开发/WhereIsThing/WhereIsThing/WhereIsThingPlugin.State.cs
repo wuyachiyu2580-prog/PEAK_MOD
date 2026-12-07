@@ -72,7 +72,7 @@ namespace WhereIsThing
         {
             if (_pickerWindow != null && _pickerWindow.IsOpen)
                 _pickerWindow.RefreshSettings(_locationScopes.Value, _scanMode.Value, _displayDuration.Value,
-                    _maxDistance.Value, _showOwnerNames.Value, _mapScope.Value, _threatWarnings.Value);
+                    _maxDistance.Value, _showOwnerNames.Value, _mapScope.Value, _threatWarnings.Value, _nearestItemCount.Value, _nearestPerItemType.Value);
         }
 
         private void PublishShareStateIfNeeded()
@@ -83,6 +83,7 @@ namespace WhereIsThing
                 return;
             }
 
+            using var operation = MeasureOperation("PublishPreset");
             string payload = string.Empty;
             if (_shareModeConfig.Value == ThingPresetShareMode.PublishedPresets)
             {
@@ -110,7 +111,10 @@ namespace WhereIsThing
             };
             _lastPublishAt = Time.unscaledTime;
             // A true return means submitted, not a server acknowledgement.
-            if (!PhotonNetwork.CurrentRoom.SetCustomProperties(props)) return;
+            bool submitted = PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+            if (OperationLoggingEnabled())
+                WriteScanDiagnostic($"SharedPreset frame={Time.frameCount} action=submit accepted={submitted} hash={hash} mode={_shareModeConfig.Value}");
+            if (!submitted) return;
             _hasSubmittedShare = true;
             _lastSubmittedRoom = PhotonNetwork.CurrentRoom;
             _lastSubmittedActor = PhotonNetwork.LocalPlayer.ActorNumber;
@@ -263,6 +267,8 @@ namespace WhereIsThing
             SharedRoomSnapshot next = ReadSharedRoomSnapshot();
             if (_incomingShareSnapshot != null && _incomingShareSnapshot.SameAs(next)) return false;
             _incomingShareSnapshot = next;
+            using var operation = MeasureOperation("ReceivePreset");
+            string diagnosticHash = OperationLoggingEnabled() ? ComputePayloadHash(next.Payload as string ?? string.Empty) : null;
             int mode;
             int actor;
             int protocol;
@@ -271,6 +277,7 @@ namespace WhereIsThing
                 !TryGetRoomInt(ShareProtocolPropertyKey, out protocol) || !TryGetRoomString(SharePayloadPropertyKey, out payload) ||
                 actor != GetCurrentMasterActorNumber() || protocol != ShareProtocolVersion)
             {
+                if (diagnosticHash != null) WriteScanDiagnostic($"SharedPreset frame={Time.frameCount} action=reject reason=metadata hash={diagnosticHash}");
                 if (_sessionStaleUntil > Time.unscaledTime) return false;
                 bool hadSession = _sessionPresets.Count > 0 || _sessionValid;
                 ClearSessionOverlay();
@@ -278,6 +285,7 @@ namespace WhereIsThing
             }
             if (mode != (int)ThingPresetShareMode.PublishedPresets || string.IsNullOrWhiteSpace(payload))
             {
+                if (diagnosticHash != null) WriteScanDiagnostic($"SharedPreset frame={Time.frameCount} action=clear hash={diagnosticHash}");
                 bool hadSession = _sessionPresets.Count > 0 || _sessionValid;
                 ClearSessionOverlay();
                 return hadSession;
@@ -285,12 +293,14 @@ namespace WhereIsThing
             List<ThingPresetDefinition> presets = ThingPresetCodec.DeserializePresets(payload);
             if (presets.Count == 0)
             {
+                if (diagnosticHash != null) WriteScanDiagnostic($"SharedPreset frame={Time.frameCount} action=reject reason=empty-list hash={diagnosticHash}");
                 bool hadSession = _sessionPresets.Count > 0 || _sessionValid;
                 ClearSessionOverlay();
                 return hadSession;
             }
             _sessionPresets.Clear();
             _sessionPresets.AddRange(presets);
+            if (diagnosticHash != null) WriteScanDiagnostic($"SharedPreset frame={Time.frameCount} action=received hash={diagnosticHash} count={presets.Count} restricted={IsClientPresetRestricted()}");
             _sessionSourceActor = actor;
             _sessionValid = true;
             _sessionStaleUntil = -1f;
@@ -391,7 +401,7 @@ namespace WhereIsThing
 
         private ThingPresetDefinition GetCurrentLocalPreset()
         {
-            return GetEditableLocalPreset(PrimaryLocalPresetId);
+            return _activeLocalPresetIds.Count == 0 ? null : GetEditableLocalPreset(PrimaryLocalPresetId);
         }
 
         private ThingPresetDefinition GetEditableLocalPreset(string presetId)
@@ -448,6 +458,11 @@ namespace WhereIsThing
                 _effectiveScopes |= ThingLocationScope.Luggage;
             }
 
+            if (_displayActive && !restricted && _activeLocalPresetIds.Count == 0)
+            {
+                _displayActive = false;
+                ClearLabels();
+            }
             if (_displayActive && (sceneSelectionChanged || previousScopes != _effectiveScopes)) RestartSceneDiscovery();
             if (refreshLabels && _displayActive)
             {

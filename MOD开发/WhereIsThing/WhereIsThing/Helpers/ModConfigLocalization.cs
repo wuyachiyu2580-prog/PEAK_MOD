@@ -59,12 +59,12 @@ namespace WhereIsThing
             switch (section)
             {
                 case "Diagnostics":
-                    return key == "PhaseTiming" || key == "PhaseTimingSeconds" || key == "PhaseTimingOnScan";
+                    return key == "PhaseTiming" || key == "PhaseTimingSeconds" || key == "PhaseTimingOnScan" || key == "ScanStallLogging";
                 case "General":
                     return key == "Enabled" || key == "ScanKey" || key == "WindowKey" ||
                         key == "ScanMode" || key == "DisplayDurationSeconds" || key == "ZombieWarningDistance";
                 case "Display":
-                    return key == "NameLanguage" || key == "MaxDistance" || key == "MapScope" || key == "FontSize" ||
+                    return key == "NameLanguage" || key == "MaxDistance" || key == "NearestItemCount" || key == "NearestPerItemType" || key == "MapScope" || key == "FontSize" ||
                         key == "LabelFont" || key == "ShowOffscreenDirection" || key == "ShowOwnerNames";
                 case "Presets":
                     return key == "PresetSchemaVersion" || key == "PickupIdentityVersion" || key == "LocalPresets" ||
@@ -92,6 +92,7 @@ namespace WhereIsThing
                 case "蘑菇僵尸预警距离": return "ZombieWarningDistance";
                 case "诊断": return "Diagnostics";
                 case "限时阶段计时": return "PhaseTiming";
+                case "扫描卡顿日志": return "ScanStallLogging";
                 case "按扫描键开始计时": return "PhaseTimingOnScan";
                 case "阶段计时秒数": return "PhaseTimingSeconds";
                 case "显示": return "Display";
@@ -104,6 +105,9 @@ namespace WhereIsThing
                 case "定时显示秒数": return "DisplayDurationSeconds";
                 case "名称语言": return "NameLanguage";
                 case "最大距离": return "MaxDistance";
+                case "CountEachItemTypeSeparately":
+                case "每种物品分别计数": return "NearestPerItemType";
+                case "最近物品数": return "NearestItemCount";
                 case "地图范围": return "MapScope";
                 case "当前关卡及入口营地": return "CurrentSegment";
                 case "整张地图": return "WholeMap";
@@ -153,6 +157,7 @@ namespace WhereIsThing
                 case "ZombieWarningDistance": return chinese ? "蘑菇僵尸预警距离" : "Zombie Warning Distance";
                 case "Diagnostics": return chinese ? "诊断" : "Diagnostics";
                 case "PhaseTiming": return chinese ? "限时阶段计时" : "Phase Timing";
+                case "ScanStallLogging": return chinese ? "扫描卡顿日志" : "Scan Stall Logging";
                 case "PhaseTimingOnScan": return chinese ? "按扫描键开始计时" : "Time Each Scan";
                 case "PhaseTimingSeconds": return chinese ? "阶段计时秒数" : "Phase Timing Seconds";
                 case "Display": return chinese ? "显示" : "Display";
@@ -165,6 +170,8 @@ namespace WhereIsThing
                 case "DisplayDurationSeconds": return chinese ? "定时显示秒数" : "Display Duration";
                 case "NameLanguage": return chinese ? "名称语言" : "Name Language";
                 case "MaxDistance": return chinese ? "最大距离" : "Max Distance";
+                case "NearestPerItemType": return chinese ? "每种物品分别计数" : "Count Each Item Type Separately";
+                case "NearestItemCount": return chinese ? "最近物品数" : "Nearest Item Count";
                 case "FontSize": return chinese ? "标签字号" : "Label Font Size";
                 case "LabelFont": return chinese ? "标签字体" : "Label Font";
                 case "ShowOffscreenDirection": return chinese ? "屏外方向提示" : "Off-screen Direction";
@@ -232,6 +239,7 @@ namespace WhereIsThing
             switch (key)
             {
                 case "PhaseTiming": return chinese ? "开启后等待扫描启动，计时一轮后自动关闭。使用扫描键开始扫描。" : "When scanning is active, record one timing window and then switch off. Start a scan with the scan key.";
+                case "ScanStallLogging": return chinese ? "记录扫描状态变化及至少耗时 50 毫秒的标签投影，包含 Unity 帧号与 GC 回收次数。" : "Log scan state changes and label projections lasting at least 50 ms, including the Unity frame and GC collection delta.";
                 case "PhaseTimingOnScan": return chinese ? "每次按扫描键成功扫描时开始计时。提前再按会保存已有记录并重新计时。" : "Each successful scan key press starts timing. Scanning again saves the current report and starts a new window.";
                 case "PhaseTimingSeconds": return chinese ? "诊断窗口持续 30 至 60 秒。P95 为直方图上界；GC 增量是次数，不是暂停耗时。" : "Diagnostic window duration, 30 to 60 seconds. P95 is a histogram upper bound; GC deltas are counts, not pause durations.";
                 case "Enabled": return chinese ? "启用或关闭 WhereIsThing。" : "Enable or disable WhereIsThing.";
@@ -241,6 +249,8 @@ namespace WhereIsThing
                 case "DisplayDurationSeconds": return chinese ? "定时模式下标签持续显示的秒数。" : "Number of seconds labels remain visible in Timed mode.";
                 case "NameLanguage": return chinese ? "物品名称跟随游戏语言，或强制使用英文/简体中文。" : "Follow the game language for item names, or force English/Simplified Chinese.";
                 case "MaxDistance": return chinese ? "所选地图范围内的最大距离，单位米。0 表示不限距离，仍遵守地图范围。" : "Maximum distance within the selected map scope. 0 is unlimited distance, not unlimited map scope.";
+                case "NearestPerItemType": return chinese ? "开启时，每种选中物品各显示最近 N 件。关闭时，全部选中物品合计显示最近 N 件。" : "On shows the nearest N of each selected item type. Off shows the nearest N across all selected items.";
+                case "NearestItemCount": return chinese ? "在所选地图与距离范围内，按当前计数方式限制数量。0 表示不限。" : "Limit nearby items using the selected counting mode. 0 shows all within the map and distance limits.";
                 case "ZombieWarningDistance": return chinese ? "蘑菇僵尸进入此距离时预警，单位为米。所有僵尸离开设定距离 5 米以外后解除。" : "Warn when a mushroom zombie comes within this distance in metres. The alert clears when all zombies are more than 5 metres beyond this distance.";
                 case "MapScope": return chinese ? "默认只显示当前关卡及入口营地，可切换到整张地图。自定义地图缺少有效关卡边界时，按场景归属和附近 40 米回退。" : "Show the current segment and its entry camp, or the whole map. Maps without valid boundaries use scene hierarchy and a nearby 40m fallback.";
                 case "PickupIdentityVersion": return chinese ? "内部拾取类型迁移版本，请勿手动编辑。" : "Internal pickup selection migration version. Do not edit manually.";

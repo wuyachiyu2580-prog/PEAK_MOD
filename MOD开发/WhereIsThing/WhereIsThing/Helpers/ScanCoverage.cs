@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Diagnostics;
+using System.Globalization;
 
 namespace WhereIsThing
 {
-    internal enum LabelOutcome { Filtered, Created, Reused }
+    internal enum LabelOutcome { Filtered, Created, Reused, Candidate }
 
     // Main-thread diagnostics. Lookup and reporting are disabled outside the recording window.
     internal sealed class ScanCoverage
@@ -14,7 +16,62 @@ namespace WhereIsThing
             internal long Skipped, Starts, Complete, Partial, Zero, Interrupted, Queries, Initial, Fallback;
             internal long Candidates, Matches, Created, Reused, Unavailable;
             internal long SubtreeQueries;
-            private long hitsAtStart;
+            internal enum Work { Query, Visit }
+            internal readonly struct Timer : IDisposable
+            {
+                private readonly Row row;
+                private readonly Work work;
+                private readonly int frame, gcBefore;
+                private readonly long start;
+                internal Timer(Row row, Work work)
+                {
+                    this.row = row;
+                    this.work = work;
+                    frame = UnityEngine.Time.frameCount;
+                    gcBefore = GC.CollectionCount(0);
+                    start = Stopwatch.GetTimestamp();
+                }
+                public void Dispose()
+                {
+                    if (row == null) return;
+                    long ticks = Stopwatch.GetTimestamp() - start;
+                    if (work == Work.Query) row.query.Add(ticks, frame, gcBefore);
+                    else row.visit.Add(ticks, frame, gcBefore);
+                }
+            }
+            private struct Cost
+            {
+                internal long Count, Total, Peak;
+                internal int PeakFrame, PeakGc0;
+                internal void Add(long ticks, int frame, int gcBefore)
+                {
+                    Count++;
+                    Total += ticks;
+                    if (Count == 1 || ticks > Peak)
+                    {
+                        Peak = ticks;
+                        PeakFrame = frame;
+                        PeakGc0 = GC.CollectionCount(0) - gcBefore;
+                    }
+                }
+            }
+            private Cost query, visit;
+            internal Timer Measure(Work work) => new Timer(this, work);
+            internal void AppendCosts(StringBuilder output)
+            {
+                double scale = 1000d / Stopwatch.Frequency;
+                if (hasPassFrame)
+                    output.AppendFormat(CultureInfo.InvariantCulture, " firstCompletedFrame={0} maxPassFrames={1} passWallMs={2:F4}",
+                        firstCompletedFrame, maxSpanFrames, passTicks * scale);
+                output.AppendFormat(CultureInfo.InvariantCulture,
+                    " timedQueries={0} queryMs={1:F4} queryPeakMs={2:F4} visitBatches={3} visitMs={4:F4} visitPeakMs={5:F4} queryPeakFrame={6} queryPeakGc0Delta={7} visitPeakFrame={8} visitPeakGc0Delta={9}",
+                    query.Count, query.Total * scale, query.Peak * scale, visit.Count, visit.Total * scale, visit.Peak * scale,
+                    query.Count == 0 ? -1 : query.PeakFrame, query.PeakGc0, visit.Count == 0 ? -1 : visit.PeakFrame, visit.PeakGc0);
+            }
+            private long hitsAtStart, startedAt, passTicks;
+            private int firstFrame, maxSpanFrames;
+            private bool hasPassFrame;
+            private int firstCompletedFrame;
             internal bool Open { get; private set; }
 
             internal void Begin()
@@ -23,6 +80,8 @@ namespace WhereIsThing
                 Open = true;
                 hitsAtStart = Matches;
                 Starts++;
+                firstFrame = UnityEngine.Time.frameCount;
+                startedAt = Stopwatch.GetTimestamp();
             }
 
             internal void End()
@@ -30,6 +89,11 @@ namespace WhereIsThing
                 if (Open)
                 {
                     Complete++;
+                    int frame = UnityEngine.Time.frameCount;
+                    if (!hasPassFrame) firstCompletedFrame = frame;
+                    hasPassFrame = true;
+                    maxSpanFrames = Math.Max(maxSpanFrames, frame - firstFrame + 1);
+                    passTicks += Stopwatch.GetTimestamp() - startedAt;
                     if (Matches == hitsAtStart) Zero++;
                 }
                 else Partial++;
@@ -111,6 +175,7 @@ namespace WhereIsThing
                         .Append(" initialQueries=").Append(r.Initial).Append(" fallbackQueries=").Append(r.Fallback)
                         .Append(" candidates=").Append(r.Candidates).Append(" matched=").Append(r.Matches)
                         .Append(" created=").Append(r.Created).Append(" reused=").Append(r.Reused);
+                    r.AppendCosts(output);
                     if (entry.Key == "SporeCloud") output.Append(" subtreeQueries=").Append(r.SubtreeQueries);
                 }
             output.AppendLine().Append("coverageOmittedLookups=").Append(omittedLookups);

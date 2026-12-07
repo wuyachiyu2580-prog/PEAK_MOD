@@ -53,6 +53,7 @@ namespace WhereIsThing
                     if (fallback) _hazards.Clear();
                     var row = _phaseProfiler.Coverage.For("RunSettingSources");
                     using (_phaseProfiler.Measure(RunSettingQueryStage))
+                    using (row?.Measure(ScanCoverage.Row.Work.Query) ?? default)
                     {
                         var snapshot = FindObjectsByType<DisableBasedOnRunSettings>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                         _hazards.Seed(snapshot);
@@ -68,7 +69,8 @@ namespace WhereIsThing
             if (!_hazardSourcesDone)
             {
                 if (_visitHazard == null) _visitHazard = VisitRunSettingHazard;
-                if (!_hazards.VisitBatch(_visitHazard, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return;
+                using (_phaseProfiler.Coverage.For("RunSettingSources")?.Measure(ScanCoverage.Row.Work.Visit) ?? default)
+                    if (!_hazards.VisitBatch(_visitHazard, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return;
                 _hazardSourcesDone = true;
                 if (_sporeRoots.Count > 0) return; // The parent scan has consumed its frame budget.
             }

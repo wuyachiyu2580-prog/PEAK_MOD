@@ -12,7 +12,7 @@ namespace WhySoLaggy.Tests
         public TestContext TestContext{get;set;}
         private static StructuredEvent Freeze(EventType kind,double time,long frame,Dictionary<string,object> fields)
         {var e=EventCodec.Freeze(new StructuredEvent{Timestamp="2026-11-15 15:00:00.000",FrameNumber=frame,Type=kind,Fields=fields});e.Fields["MonotonicSeconds"]=time;return e;}
-        private static StructuredEvent Frame(double time,long frame)=>Freeze(EventType.FrameSample,time,frame,new Dictionary<string,object>{{"AvgFrameMs",5d},{"CoveredMs",2d},{"SelfMainMs",.2d},{"SceneState","Gameplay"},{"Scene","SampleScene"},{"Validity","Complete"}});
+        private static StructuredEvent Frame(double time,long frame)=>Freeze(EventType.FrameSample,time,frame,new Dictionary<string,object>{{"AvgFrameMs",5d},{"CoveredMs",2d},{"SelfMainMs",.2d},{"SceneState","Gameplay"},{"Scene","SampleScene"},{"Validity","Complete"},{"UnityFrame",(int)frame},{"FrameGcCollectionsGen0",frame%120==0 ? 1 : 0}});
         private static List<MethodFrame> Methods(int count)=>Enumerable.Range(0,count).Select(i=>new MethodFrame{Id="module:123:Method"+i,Name="Example.Plugin.Component"+i+".Update()",Scope=i%2==0?"PluginProfiler":"PatchProfiler",Owners="sample.plugin."+i,PluginGuid="sample.plugin."+i,Ms=.05,Calls=10,Samples=1}).ToList();
 
         [DataTestMethod]

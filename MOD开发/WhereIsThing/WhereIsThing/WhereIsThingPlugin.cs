@@ -27,7 +27,7 @@ namespace WhereIsThing
         public const string PluginGuid = "com.wuyachiyu.WhereIsThing";
         public const string PluginName = "WhereIsThing";
         public const string PluginVersion = "0.2.0";
-        private const int PresetSchemaVersion = 6;
+        private const int PresetSchemaVersion = 7;
         private const int ShareProtocolVersion = 2;
         private const string ShareModePropertyKey = "WIT.ShareMode";
         private const string ShareProtocolPropertyKey = "WIT.Protocol";
@@ -72,6 +72,8 @@ namespace WhereIsThing
         private Camera _mainCamera;
         private float _nextCameraCheck;
         private bool _displayActive;
+        private ConfigEntry<bool> _scanStallLogging;
+        private ScanStallLog _scanStalls;
         private float _hideAt;
         private float _nextRefresh;
         private Harmony _harmony;
@@ -165,6 +167,8 @@ namespace WhereIsThing
         private ConfigEntry<ThingScanMode> _scanMode;
         private ConfigEntry<float> _displayDuration;
         private ConfigEntry<float> _maxDistance;
+        private ConfigEntry<int> _nearestItemCount;
+        private ConfigEntry<bool> _nearestPerItemType;
         private ConfigEntry<ThingMapScope> _mapScope;
         private readonly ThingSegmentFilter _segmentFilter = new ThingSegmentFilter();
         private int _observedSegmentRevision;
@@ -191,6 +195,9 @@ namespace WhereIsThing
         {
             _log = Logger;
             BindPalette();
+            _scanStallLogging = Config.Bind("Diagnostics", "ScanStallLogging", false,
+                "Log scan requests, state changes, UI and sharing operations, and label projections lasting at least 50 ms. Include Unity frames and observed GC collections.");
+            _scanStalls = new ScanStallLog(message => _log.LogInfo(message));
             _debugPhaseTiming=Config.Bind("Diagnostics","PhaseTiming",false,"When scanning is active, record one timing window and then switch off. Start a scan with the scan key.");
             _phaseTimingOnScan = Config.Bind("Diagnostics", "PhaseTimingOnScan", false,
                 "Start timing on each scan key press. Scanning again saves the current report and starts a new window.");
@@ -206,6 +213,9 @@ namespace WhereIsThing
             _displayDuration = Config.Bind("General", "DisplayDurationSeconds", 8f, "Timed display duration in seconds.");
             _nameLanguage = Config.Bind("Display", "NameLanguage", ThingNameLanguage.Game, "Game language, English, or Simplified Chinese.");
             _maxDistance = Config.Bind("Display", "MaxDistance", 500f, "Maximum distance in metres. Set to 0 for unlimited.");
+            _nearestItemCount = Config.Bind("Display", "NearestItemCount", 0, new ConfigDescription("Number of nearest items to show within range. 0 shows all. / 范围内显示的最近物品数量，0 表示不限。", new AcceptableValueRange<int>(0, NearestItemMaximum)));
+            _nearestPerItemType = Config.Bind("Display", "NearestPerItemType", true,
+                "On: show the nearest N of each selected item type. Off: show N items in total. / 开启时每种物品各显示最近 N 件，关闭时所有物品合计显示最近 N 件。");
             _mapScope = Config.Bind("Display", "MapScope", ThingMapScope.CurrentSegment,
                 "Current segment including its entry camp, or the whole map. Unlimited distance respects this scope.");
             _fontSize = Config.Bind("Display", "FontSize", 22f, "Distance label font size.");
@@ -262,6 +272,7 @@ namespace WhereIsThing
             InstallHazardTracking();
             InstallCondorTracking();
             InstallSpikeTracking();
+            InstallNapberryTracking();
             InstallWarningHooks();
             LocalizedText.OnLangugageChanged += OnGameLanguageChanged;
             CreateCanvas();
@@ -281,10 +292,12 @@ namespace WhereIsThing
         private void Update()
         {
             TickPhaseTiming();
+            var trace = _scanStallLogging.Value ? _scanStalls : null;
             var updateTiming = _phaseProfiler.Measure(0);
             try
             {
                 ObserveScanSettings();
+                SyncNearestLimit();
                 UpdateRoomState();
                 UpdateLabelStyleIfChanged();
                 UpdatePhaseContext();
@@ -317,11 +330,25 @@ namespace WhereIsThing
 
                 if (!menuInput && Input.GetKeyDown(_scanKey.Value) && !IsAltHeld())
                 {
-                    if (BeginScan() && _phaseTimingOnScan.Value)
+                    var keyTiming = OperationLoggingEnabled() ? new InputDiagnostics("begin") : null;
+                    bool alreadyActive = _displayActive;
+                    string result = "exception";
+                    try
                     {
-                        updateTiming.Dispose();
-                        RestartScanTiming();
-                        updateTiming = _phaseProfiler.Measure(0);
+                        bool success = BeginScan(out string reason);
+                        if (success && _phaseTimingOnScan.Value)
+                        {
+                            keyTiming?.Step("endUpdateScope");
+                            updateTiming.Dispose();
+                            RestartScanTiming(keyTiming);
+                            keyTiming?.Step("resumeUpdateScope");
+                            updateTiming = _phaseProfiler.Measure(0);
+                        }
+                        result = reason;
+                    }
+                    finally
+                    {
+                        if (keyTiming != null) RecordScanRequest(keyTiming, result, alreadyActive);
                     }
                 }
 
@@ -364,9 +391,11 @@ namespace WhereIsThing
 
                 using(_phaseProfiler.Measure(5))
                 {
+                    trace?.BeginProjection();
                     var timing = _phaseProfiler.Active ? _phaseProfiler.Projection : null;
                     timing?.Begin(Time.frameCount, _labels.Count);
                     Camera camera = GetMainCamera();
+                    if (_nearestLimit > 0 && camera != null) PumpNearestItems(camera.transform.position, _maxDistance.Value);
                     UpdateSkyLabels(camera);
                     PumpPaletteChanges();
                     Vector3 cameraPosition = camera == null ? Vector3.zero : camera.transform.position;
@@ -393,13 +422,14 @@ namespace WhereIsThing
                             timing?.RemovalDone();
                         }
                     }
-                    SeparateOverlappingSkyLabels();
                     timing?.End();
                 }
+                trace?.EndProjection(_labelUpdateBuffer.Count);
             }
             finally
             {
                 updateTiming.Dispose();
+                _scanStalls.ObserveState(trace != null, _enabled.Value, _displayActive);
             }
         }
 
@@ -429,6 +459,7 @@ namespace WhereIsThing
             SceneManager.sceneUnloaded -= OnHazardSceneUnloaded;
             if (_liveHazards == _hazards) _liveHazards = null;
             if (_liveCondors == _condors) _liveCondors = null;
+            if (_liveNapberryPlants == _napberryPlants) _liveNapberryPlants = null;
             if (_liveSpikes == _spikes) _liveSpikes = null;
             LocalizedText.OnLangugageChanged -= OnGameLanguageChanged;
             ModConfigLocalization.Shutdown();
@@ -501,6 +532,7 @@ namespace WhereIsThing
             {
                 _debugPhaseTiming,
                 _phaseTimingOnScan,
+                _scanStallLogging,
                 _debugPhaseTimingSeconds,
                 _enabled,
                 _zombieWarningDistance,
@@ -510,6 +542,8 @@ namespace WhereIsThing
                 _displayDuration,
                 _nameLanguage,
                 _maxDistance,
+                _nearestItemCount,
+                _nearestPerItemType,
                 _mapScope,
                 _fontSize,
                 _labelFontChoice,
@@ -532,6 +566,7 @@ namespace WhereIsThing
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            using var operation = MeasureOperation("SceneLoadedCleanup");
             DisposePaletteWindow();
             ResetThreatWarnings();
             CacheLavaWarningSound();
@@ -579,41 +614,73 @@ namespace WhereIsThing
 
         private void ToggleWindow()
         {
-            if (_window != null && _window.IsOpen)
+            var keyTiming = OperationLoggingEnabled() ? new InputDiagnostics("dispatch") : null;
+            string action = _pickerWindow == null ? "first-open" : "reopen";
+            string result = "exception";
+            try
             {
-                _window.Close();
-                return;
+                using var operation = MeasureOperation("PresetWindowToggle");
+                if (_window != null && _window.IsOpen)
+                {
+                    action = "close-editor";
+                    keyTiming?.Step("close");
+                    _window.Close();
+                }
+                else if (_pickerWindow != null && _pickerWindow.IsOpen)
+                {
+                    action = "close-picker";
+                    keyTiming?.Step("close");
+                    _pickerWindow.Close();
+                }
+                else
+                {
+                    keyTiming?.Step("catalog");
+                    if (!TryLoadCatalog())
+                    {
+                        result = "catalog-unavailable";
+                        _log.LogWarning("Item database is not ready yet; the selection window will be available after the game HUD loads.");
+                        return;
+                    }
+                    keyTiming?.Step("font");
+                    _font = _font ?? FontHelper.GetChineseCapable();
+                    if (_font == null)
+                    {
+                        result = "font-unavailable";
+                        _log.LogWarning("No game TMP font is available yet; cannot create the selection window.");
+                        return;
+                    }
+                    if (_pickerWindow == null)
+                    {
+                        keyTiming?.Step("createUI");
+                        _pickerWindow = new ThingPresetPickerWindow(_canvas, _font);
+                    }
+                    keyTiming?.Step("preparePresets");
+                    OpenPresetPicker(keyTiming);
+                }
+                result = "ok";
+                keyTiming?.Step("finish");
             }
-            if (_pickerWindow != null && _pickerWindow.IsOpen)
+            finally
             {
-                _pickerWindow.Close();
-                return;
+                if (keyTiming != null)
+                    WriteScanDiagnostic(keyTiming.Finish("PresetWindowKey", action, result, Time.frameCount));
             }
-
-            if (!TryLoadCatalog())
-            {
-                _log.LogWarning("Item database is not ready yet; the selection window will be available after the game HUD loads.");
-                return;
-            }
-
-            _font = _font ?? FontHelper.GetChineseCapable();
-            if (_font == null)
-            {
-                _log.LogWarning("No game TMP font is available yet; cannot create the selection window.");
-                return;
-            }
-
-            if (_pickerWindow == null)
-            {
-                _pickerWindow = new ThingPresetPickerWindow(_canvas, _font);
-            }
-            OpenPresetPicker();
         }
 
-        private bool BeginScan()
+        private bool BeginScan(out string result)
         {
+            result = "started";
+            if (!IsClientPresetRestricted() && _activeLocalPresetIds.Count == 0)
+            {
+                _displayActive = false;
+                ClearLabels();
+                ShowEmptyPresetHint();
+                result = "no-preset";
+                return false;
+            }
             if (!TryLoadCatalog())
             {
+                result = "catalog-unavailable";
                 return false;
             }
 
@@ -622,6 +689,7 @@ namespace WhereIsThing
             {
                 _displayActive = false;
                 ClearLabels();
+                result = "empty-selection";
                 return false;
             }
 
@@ -920,8 +988,11 @@ namespace WhereIsThing
             }
 
             row?.Begin();
-            var targets = FindObjectsByType<T>(FindObjectsSortMode.None);
+            T[] targets;
+            using (row?.Measure(ScanCoverage.Row.Work.Query) ?? default)
+                targets = FindObjectsByType<T>(FindObjectsSortMode.None);
             if (row != null) { row.Queries++; row.Candidates += targets.Length; }
+            using var visitCost = row?.Measure(ScanCoverage.Row.Work.Visit) ?? default;
             foreach (T target in targets)
             {
                 if (target == null || !target.gameObject.activeInHierarchy || !IsWithinLabelRange(target.transform) ||
@@ -964,11 +1035,39 @@ namespace WhereIsThing
         }
 
         private LabelOutcome AddLabel(string key, Transform target, Func<string> titleProvider, Func<bool> isValid,
-            Func<Vector3> positionProvider = null, Func<string> ownerProvider = null, int colorId = -1)
+            Func<Vector3> positionProvider = null, Func<string> ownerProvider = null, int colorId = -1, bool nearestItem = false)
         {
-            if (_canvas == null || _labelFont == null) return LabelOutcome.Filtered;
-            if (_labels.ContainsKey(key)) return LabelOutcome.Reused;
-            if (!IsWithinLabelRange(target, positionProvider) || !IsWithinMapScope(target, positionProvider)) return LabelOutcome.Filtered;
+            var window = _phaseProfiler.Active ? _phaseProfiler.Window : null;
+            if (_canvas == null || _labelFont == null)
+            {
+                if (window != null) window.Unavailable++;
+                return LabelOutcome.Filtered;
+            }
+            bool ranked = nearestItem && _nearestLimit > 0;
+            if (ranked && _nearestByKey.TryGetValue(key, out var candidate))
+            {
+                if (candidate.Value.Target == target && candidate.Value.Color == colorId)
+                {
+                    if (window != null) window.LabelsReused++;
+                    return LabelOutcome.Reused;
+                }
+                RemoveLabel(key);
+            }
+            if (_labels.ContainsKey(key))
+            {
+                if (window != null) window.LabelsReused++;
+                return LabelOutcome.Reused;
+            }
+            if (!IsWithinLabelRange(target, positionProvider))
+            {
+                if (window != null) window.RangeRejected++;
+                return LabelOutcome.Filtered;
+            }
+            if (!IsWithinMapScope(target, positionProvider))
+            {
+                if (window != null) window.MapRejected++;
+                return LabelOutcome.Filtered;
+            }
 
             // The initial scope check just succeeded. Spread the first rechecks of a new batch
             // over the usual quarter second, keeping segment and scope changes immediate.
@@ -988,6 +1087,11 @@ namespace WhereIsThing
                 }
                 return withinScope;
             };
+            if (ranked)
+            {
+                RegisterNearestItem(key, target, titleProvider, scopedValidity, positionProvider, ownerProvider, colorId);
+                return LabelOutcome.Candidate;
+            }
             using (_phaseProfiler.Measure(CreateLabelStage))
                 CreateColoredLabel(key, target, titleProvider, scopedValidity, positionProvider, ownerProvider, colorId, false);
             return LabelOutcome.Created;
@@ -1026,6 +1130,7 @@ namespace WhereIsThing
             _labelFontWarningLogged = false;
             ApplyLabelStyleToExisting(true);
             if (_pickerWindow != null && _pickerWindow.IsOpen) _pickerWindow.RefreshLanguage(_font);
+            if (_paletteWindow != null && _paletteWindow.Open) _paletteWindow.SetPreviewStyle(_labelFont, _labelTitleMaterial);
         }
 
         private bool EnsureLabelFont(bool logResolution)
@@ -1204,7 +1309,8 @@ namespace WhereIsThing
         {
             _localPresets.Clear();
             _localPresets.AddRange(ThingPresetCodec.DeserializePresets(_localPresetsConfig.Value));
-            bool initializeFromLegacy = _localPresets.Count == 0;
+            bool allowSavedEmpty = _presetSchemaVersion.Value >= 7;
+            bool initializeFromLegacy = _localPresets.Count == 0 && !allowSavedEmpty;
             if (initializeFromLegacy)
             {
                 _localPresets.Clear();
@@ -1247,11 +1353,11 @@ namespace WhereIsThing
                 }
             }
 
-            EnsureDefaultLocalPresets();
+            if (!allowSavedEmpty) EnsureDefaultLocalPresets();
 
             _activeLocalPresetIds.Clear();
             _activeLocalPresetIds.AddRange(ThingPresetSelection.Load(_activeLocalPresetIdsConfig.Value,
-                _activeLocalPresetIdConfig.Value, _localPresets.Select(preset => preset.Id)));
+                _activeLocalPresetIdConfig.Value, _localPresets.Select(preset => preset.Id), allowSavedEmpty));
             if (string.IsNullOrWhiteSpace(_selectedSharedPresetIdConfig.Value))
             {
                 _selectedSharedPresetIdConfig.Value = ThingPresetFactory.AchievementPresetId;
@@ -1334,28 +1440,35 @@ namespace WhereIsThing
             }
         }
 
-        private void SaveLocalPresets()
+        private void SaveLocalPresets(bool selectionOnly = false)
         {
+            using var operation = MeasureOperation("SaveLocalPresets");
             _selectionDirty = true;
             MarkShareDirty(false);
 
-            _localPresetsConfig.Value = ThingPresetCodec.SerializePresets(_localPresets);
-            _presetSchemaVersion.Value = PresetSchemaVersion;
-            _activeLocalPresetIdsConfig.Value = string.Join(",", _activeLocalPresetIds);
-            _activeLocalPresetIdConfig.Value = PrimaryLocalPresetId;
-            _selectedSharedPresetIdConfig.Value = _selectedSharedPresetId;
-            ThingPresetDefinition localPreset = GetCurrentLocalPreset();
-            if (localPreset != null)
+            bool autoSave = Config.SaveOnConfigSet;
+            Config.SaveOnConfigSet = false;
+            try
             {
-                _selectedItemIds.Value = string.Join(",", localPreset.SelectedItemIds.OrderBy(id => id).Select(id => id.ToString()).ToArray());
-                _selectedLuggage.Value = localPreset.SelectedLuggageTypes.Count > 0;
-                _selectedLuggageTypesConfig.Value = SerializeLuggageTypes(localPreset.SelectedLuggageTypes);
-                _selectedSceneTargetTypesConfig.Value = SerializeSceneTargetTypes(localPreset.SelectedSceneTargetTypes);
+                if (!selectionOnly) _localPresetsConfig.Value = ThingPresetCodec.SerializePresets(_localPresets);
+                _presetSchemaVersion.Value = PresetSchemaVersion;
+                _activeLocalPresetIdsConfig.Value = string.Join(",", _activeLocalPresetIds);
+                _activeLocalPresetIdConfig.Value = PrimaryLocalPresetId;
+                _selectedSharedPresetIdConfig.Value = _selectedSharedPresetId;
+                ThingPresetDefinition localPreset = GetCurrentLocalPreset();
+                _selectedItemIds.Value = localPreset == null ? string.Empty : string.Join(",", localPreset.SelectedItemIds.OrderBy(id => id));
+                _selectedLuggage.Value = localPreset != null && localPreset.SelectedLuggageTypes.Count > 0;
+                _selectedLuggageTypesConfig.Value = SerializeLuggageTypes(localPreset?.SelectedLuggageTypes);
+                _selectedSceneTargetTypesConfig.Value = SerializeSceneTargetTypes(localPreset?.SelectedSceneTargetTypes);
+            }
+            finally
+            {
+                Config.SaveOnConfigSet = autoSave;
             }
             PersistConfig();
         }
 
-        private void OpenPresetPicker()
+        private void OpenPresetPicker(InputDiagnostics keyTiming = null)
         {
             bool allowEditing = !IsClientPresetRestricted();
             IEnumerable<ThingPresetDefinition> presets = allowEditing ? _localPresets : GetSharedPresetSource();
@@ -1375,7 +1488,8 @@ namespace WhereIsThing
                 CycleLocalScanMode,
                 AdjustLocalDisplayDuration,
                 SetShowOwnerNames,
-                SetMaxDistance, _mapScope.Value, SetMapScope, _threatWarnings.Value, SetThreatWarnings);
+                SetMaxDistance, _mapScope.Value, SetMapScope, _threatWarnings.Value, SetThreatWarnings,
+                _nearestItemCount.Value, SetNearestCount, _nearestPerItemType.Value, keyTiming);
         }
 
         private void SetMapScope(ThingMapScope scope)
@@ -1389,17 +1503,19 @@ namespace WhereIsThing
 
         private void SelectLocalPreset(string presetId)
         {
+            using var operation = MeasureOperation("SelectLocalPreset");
             if (IsClientPresetRestricted()) return;
             ThingPresetDefinition preset = GetEditableLocalPreset(presetId);
             if (preset == null) return;
             if (!ThingPresetSelection.Toggle(_activeLocalPresetIds, preset.Id)) return;
-            SaveLocalPresets();
+            SaveLocalPresets(selectionOnly: true);
             RefreshEffectivePresetState(true, true);
-            OpenPresetPicker();
+            _pickerWindow?.RefreshActivePresets(_activeLocalPresetIds);
         }
 
         private void SelectSharedPreset(string presetId)
         {
+            using var operation = MeasureOperation("SelectSharedPreset");
             if (string.IsNullOrWhiteSpace(presetId))
             {
                 return;
@@ -1409,7 +1525,7 @@ namespace WhereIsThing
             _selectedSharedPresetIdConfig.Value = presetId;
             PersistConfig();
             RefreshEffectivePresetState(true, true);
-            OpenPresetPicker();
+            _pickerWindow?.RefreshActivePresets(new[] { _selectedSharedPresetId });
         }
 
         private void OpenSelectionEditor(string presetId)
@@ -1479,21 +1595,17 @@ namespace WhereIsThing
 
         private void DeleteLocalPreset(string presetId)
         {
+            using var operation = MeasureOperation("DeleteLocalPreset");
             if (IsClientPresetRestricted()) return;
-            if (ThingPresetFactory.IsBuiltInPresetId(presetId))
-            {
-                return;
-            }
 
             ThingPresetDefinition preset = _localPresets.FirstOrDefault(value => string.Equals(value.Id, presetId, StringComparison.Ordinal));
-            if (preset == null || _localPresets.Count <= 1)
+            if (preset == null)
             {
                 return;
             }
 
             _localPresets.Remove(preset);
             _activeLocalPresetIds.Remove(presetId);
-            if (_activeLocalPresetIds.Count == 0) _activeLocalPresetIds.Add(_localPresets[0].Id);
             SaveLocalPresets();
             RefreshEffectivePresetState(true, true);
             MarkShareDirty(true);
@@ -1602,6 +1714,14 @@ namespace WhereIsThing
             RefreshPickerSettings();
         }
 
+        private void SetNearestCount(int count)
+        {
+            if (_nearestItemCount.Value == count) return;
+            _nearestItemCount.Value = count;
+            PersistConfig();
+            SyncNearestLimit();
+        }
+
         private void PersistConfig()
         {
             try
@@ -1665,18 +1785,27 @@ namespace WhereIsThing
 
         private void RemoveLabel(string key)
         {
+            if (_nearestLimit > 0) ForgetNearestItem(key);
+            RemoveRenderedLabel(key);
+        }
+
+        private void RemoveRenderedLabel(string key)
+        {
             ThingLabel label;
             if (_labels.TryGetValue(key, out label))
             {
                 ForgetLabelColor(label);
                 label.Dispose();
                 _labels.Remove(key);
+                if (_phaseProfiler.Active) _phaseProfiler.Window.LabelsRemoved++;
             }
         }
 
         private void ClearLabels()
         {
+            ResetNearestItems();
             ResetPaletteBatch();
+            if (_phaseProfiler.Active) _phaseProfiler.Window.LabelsRemoved += _labels.Count;
             foreach (ThingLabel label in _labels.Values)
             {
                 label.Dispose();

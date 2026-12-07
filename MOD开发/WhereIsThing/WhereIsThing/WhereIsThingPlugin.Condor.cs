@@ -80,6 +80,7 @@ namespace WhereIsThing
                     {
                         if (fallback) _condors.Clear();
                         using (_phaseProfiler.Measure(CondorQueryStage))
+                        using (row?.Measure(ScanCoverage.Row.Work.Query) ?? default)
                             _condors.Seed(FindObjectsByType<Condor>(FindObjectsInactive.Include, FindObjectsSortMode.None));
                         if (row != null)
                         {
@@ -94,7 +95,8 @@ namespace WhereIsThing
                     _visitCondor = VisitCondor;
                     _condorTitle = () => ThingCatalog.GetSceneTargetDisplayName(ThingSceneTargetType.Condor, _nameLanguage.Value);
                 }
-                if (!_condors.VisitBatch(_visitCondor, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return false;
+                using (row?.Measure(ScanCoverage.Row.Work.Visit) ?? default)
+                    if (!_condors.VisitBatch(_visitCondor, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return false;
                 row?.End();
                 _condorPassActive = false;
                 return true;

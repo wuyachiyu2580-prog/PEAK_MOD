@@ -51,6 +51,23 @@ namespace WhereIsThing
             _liveHazards.Observe(__instance);
         }
 
+        private OrbThatMakesYouSleepy[] FindNapberryPlants() =>
+            FindObjectsByType<OrbThatMakesYouSleepy>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        private void InstallNapberryTracking()
+        {
+            try
+            {
+                _harmony.Patch(AccessTools.DeclaredMethod(typeof(OrbThatMakesYouSleepy), "Start"),
+                    postfix: new HarmonyMethod(typeof(WhereIsThingPlugin), nameof(OnNapberryStarted)));
+                _liveNapberryPlants = _napberryPlants;
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning("Could not track newly started Napberry plants. Using a fresh snapshot per selected scan cycle. " + ex.Message);
+            }
+        }
+
         private void InstallSpikeTracking()
         {
             try
@@ -88,6 +105,7 @@ namespace WhereIsThing
             ResetHazardIndex();
             OnCondorSceneChange();
             ResetSpikeIndex();
+            ResetNapberryIndex();
         }
 
         private void RestartSceneDiscovery()
@@ -96,6 +114,7 @@ namespace WhereIsThing
             CancelPickupPass();
             CancelCondorPass();
             CancelSpikePass();
+            CancelNapberryPass();
             _sceneDiscoveryStep = 0;
             _nextSceneDiscovery = Time.unscaledTime + FullValidationInterval;
             _visitedStatues.Clear();
@@ -130,11 +149,13 @@ namespace WhereIsThing
             {
                 if (row != null) { row.Queries++; if (_awakePickupIndex == _scenePickups) row.Initial++; else row.Fallback++; }
                 using (_phaseProfiler.Measure(PickupQueryStage))
+                using (row?.Measure(ScanCoverage.Row.Work.Query) ?? default)
                     _scenePickups.Seed(Resources.FindObjectsOfTypeAll<FakeItem>());
                 // Keep discovery of the first batch off the native query's frame.
                 return false;
             }
-            if (!_scenePickups.VisitBatch(visit, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return false;
+            using (row?.Measure(ScanCoverage.Row.Work.Visit) ?? default)
+                if (!_scenePickups.VisitBatch(visit, NetworkObjectsPerFrame, DiscoveryBudgetMilliseconds)) return false;
             _pickupPass = null;
             row?.End();
             return true;

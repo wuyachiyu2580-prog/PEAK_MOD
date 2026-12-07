@@ -544,6 +544,12 @@ namespace WhereIsThing
             }
         }
 
+        internal static string GetSkyLabelName(ThingSceneTargetType type, bool combined, ThingNameLanguage language)
+        {
+            if (combined) return UseChineseNames(language) ? "太阳/月亮" : "Sun/Moon";
+            return GetSceneTargetDisplayName(type, language);
+        }
+
         public static string GetSceneTargetDisplayName(ThingSceneTargetType sceneTargetType, ThingNameLanguage language)
         {
             if (UseChineseNames(language))

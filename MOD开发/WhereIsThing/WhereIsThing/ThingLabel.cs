@@ -103,18 +103,8 @@ namespace WhereIsThing
 
         internal System.Collections.Generic.LinkedListNode<ThingLabel> ColorNode;
         internal Transform Anchor => _target;
-        internal bool IsVisible => _visible;
-        internal Vector3 ScreenPosition => _rootTransform.position;
-        internal float SkyCollisionRadius => _arrowEnabled
-            ? _arrow.rectTransform.sizeDelta.x * 0.5f
-            : _mainTitle.fontSize * 1.25f;
         public string Key { get { return _key; } }
         public bool IsValid { get { return _target != null && _isValid != null && _isValid(); } }
-
-        internal void OffsetScreenPosition(Vector3 offset)
-        {
-            _rootTransform.position += offset;
-        }
 
         public void ApplyStyle(TMP_FontAsset font, Material titleMaterial, Material detailMaterial, float fontSize)
         {
@@ -193,9 +183,9 @@ namespace WhereIsThing
                 _rootTransform.position = _sky
                     ? new Vector3(skyViewport.x * Screen.width, skyViewport.y * Screen.height, 0f)
                     : camera.WorldToScreenPoint(worldPosition);
-                timing?.PositionDone();
+                timing?.PositionDone(ProjectionProfiler.DisplayMode.Name);
                 EnsureContent();
-                SetText(_cachedTitle, _cachedOwner, _sky ? string.Empty : GetDistanceText(Mathf.Sqrt(squaredDistance)), true);
+                SetText(_cachedTitle, _cachedOwner, _sky ? string.Empty : GetDistanceText(Mathf.Sqrt(squaredDistance)), true, timing);
                 if (_arrowEnabled) _arrow.enabled = _arrowEnabled = false;
                 SetVisible(true);
                 return true;
@@ -219,8 +209,8 @@ namespace WhereIsThing
             }
             direction.Normalize();
             _rootTransform.position = screenCenter + direction * edge;
-            timing?.PositionDone();
-            SetText(string.Empty, string.Empty, _sky ? string.Empty : GetDistanceText(Mathf.Sqrt(squaredDistance)), false);
+            timing?.PositionDone(ProjectionProfiler.DisplayMode.Arrow);
+            SetText(string.Empty, string.Empty, _sky ? string.Empty : GetDistanceText(Mathf.Sqrt(squaredDistance)), false, timing);
             if (!_arrowEnabled) _arrow.enabled = _arrowEnabled = true;
             _arrowTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
             SetVisible(true);
@@ -281,7 +271,7 @@ namespace WhereIsThing
             _root.SetActive(visible);
         }
 
-        private void SetText(string title, string owner, string distance, bool placeAboveTarget)
+        private void SetText(string title, string owner, string distance, bool placeAboveTarget, ProjectionProfiler timing = null)
         {
             if (_hasTextState && string.Equals(_lastTitle, title, StringComparison.Ordinal) &&
                 string.Equals(_lastOwner, owner, StringComparison.Ordinal) &&
@@ -297,6 +287,7 @@ namespace WhereIsThing
                 // Distance changes do not require title layout or player-name updates.
                 _lastDistance = distance;
                 _mainDistance.text = distance;
+                timing?.TextWritten(1);
                 return;
             }
 
@@ -305,6 +296,8 @@ namespace WhereIsThing
             _lastOwner = owner;
             _lastDistance = distance;
             _lastPlaceAboveTarget = placeAboveTarget;
+            // Both layout branches assign the three TMP text properties once.
+            timing?.TextWritten(3);
             if (!placeAboveTarget)
             {
                 SetTextPart(_mainTitle, string.Empty, false, 0f, 24f, new Vector2(0.5f, 0.5f), Vector2.zero);
